@@ -479,7 +479,7 @@ const Home = () => {
       <div className="w-full px-5 sm:px-[4.5vw]">
       <div className="flex flex-col w-full max-w-[var(--page-max)] mx-auto">
         {/* Girls Corner edge menu — fixed to the right edge, girls + admins only */}
-        <GirlsEntryPill tab={audienceTab} onChange={handleAudienceTab} resetOnMount />
+        <GirlsEntryPill tab={audienceTab} onChange={handleAudienceTab} />
         {/* Hero: light SaaS banner with Sell / Browse CTAs and a 3D listing stack. */}
         <HomeHero reduceMotion={reduceMotion} />
         </div>

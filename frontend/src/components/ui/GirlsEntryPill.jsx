@@ -248,28 +248,48 @@ const verticalBounds = (vp, side, handleH, compact) => {
   return { min, max };
 };
 
-// Session-only memory of a manual collapse. Lives in module scope, so it
-// survives in-app navigation (Explore, categories stay collapsed) but resets
-// on a full refresh. Home passes resetOnMount, so landing on Home always
-// opens the panel again.
-let userCollapsed = false;
+// Session-only memory of a manual collapse, kept in sessionStorage: once the
+// user closes the panel it stays closed on every page (Home included) and
+// across refreshes for the rest of the browser-tab session. A new session
+// (new tab / browser restart) starts with the panel open again.
+const COLLAPSED_KEY = "cm:girlsPanelCollapsed";
 
-export default function GirlsEntryPill({ tab, onChange, resetOnMount = false }) {
+const readUserCollapsed = () => {
+  try {
+    return window.sessionStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+const writeUserCollapsed = (collapsed) => {
+  try {
+    if (collapsed) window.sessionStorage.setItem(COLLAPSED_KEY, "1");
+    else window.sessionStorage.removeItem(COLLAPSED_KEY);
+  } catch {
+    /* storage unavailable — behaves as not collapsed */
+  }
+};
+
+export default function GirlsEntryPill({ tab, onChange }) {
   const { girlsMode, setGirlsMode } = useGirlsMode();
   const { userDetails, isLoggedIn } = useUser();
   // Start collapsed when Girl Mode is already on (no open-then-close slide
   // on every page load); otherwise open so the feature is discoverable.
   // Phones start collapsed too: the open panel would cover most of a small
   // screen; the edge handle alone stays discoverable.
-  const [expanded, setExpandedState] = useState(() => {
-    if (resetOnMount) userCollapsed = false;
-    return !userCollapsed && tab !== "girls" && (typeof window === "undefined" || window.innerWidth >= 640);
-  });
+  const [expanded, setExpandedState] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      !readUserCollapsed() &&
+      tab !== "girls" &&
+      window.innerWidth >= 640,
+  );
   // User-driven open/close also updates the session memory.
   const setExpanded = (next) =>
     setExpandedState((prev) => {
       const value = typeof next === "function" ? next(prev) : next;
-      userCollapsed = !value;
+      writeUserCollapsed(!value);
       return value;
     });
   const handleRef = useRef(null);
@@ -287,6 +307,16 @@ export default function GirlsEntryPill({ tab, onChange, resetOnMount = false }) 
   }, [eligible, girlsMode, setGirlsMode]);
 
   const isOn = tab === "girls";
+
+  // Logging in (e.g. One Tap on this same page) starts a fresh session:
+  // logout cleared the collapsed flag, so re-derive the open state.
+  const wasEligibleRef = useRef(eligible);
+  useEffect(() => {
+    if (eligible && !wasEligibleRef.current) {
+      setExpandedState(!readUserCollapsed() && !isOn && window.innerWidth >= 640);
+    }
+    wasEligibleRef.current = eligible;
+  }, [eligible, isOn]);
 
   // Girl Mode ON → auto-collapse so only the handle remains visible.
   useEffect(() => {

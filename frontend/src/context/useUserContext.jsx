@@ -138,6 +138,13 @@ export const UserProvider = ({ children }) => {
     localStorage.removeItem("isAuthenticated");
     // Legacy cleanup - no longer written, but may exist from older builds
     localStorage.removeItem("accessToken");
+    // Girl Mode panel "closed for this session" flag (GirlsEntryPill):
+    // logging out ends that session, so the panel pops up again after login.
+    try {
+      sessionStorage.removeItem("cm:girlsPanelCollapsed");
+    } catch {
+      /* storage unavailable */
+    }
   }, []);
 
   // Fetch user profile - cookie-based (withCredentials). Works even without
