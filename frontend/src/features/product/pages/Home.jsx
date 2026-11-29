@@ -7,7 +7,7 @@ import { readSnapshot, writeSnapshot } from "../../../services/snapshotCache.js"
 import { IoIosArrowForward } from "react-icons/io";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Zap } from "lucide-react";
+import { Timer } from "lucide-react";
 import { toast } from "../../../components/ui/toast.js";
 // Celebration (and its canvas-confetti dep) loads only when shown.
 // Below-the-fold feature bento: split out of the initial Home chunk.
@@ -622,7 +622,7 @@ const Home = () => {
                   aria-hidden="true"
                   className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-500 text-white shadow-[0_6px_14px_-6px_rgba(245,158,11,0.7)] md:h-10 md:w-10"
                 >
-                  <Zap className="h-[18px] w-[18px] md:h-5 md:w-5" fill="currentColor" strokeWidth={1.5} />
+                  <Timer className="h-[18px] w-[18px] md:h-5 md:w-5" strokeWidth={2.4} />
                 </span>
                 <div className="min-w-0">
                   <h2

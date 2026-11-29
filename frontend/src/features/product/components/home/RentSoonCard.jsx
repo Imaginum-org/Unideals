@@ -1,4 +1,4 @@
-import { CalendarDays, Sparkles } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import CategoryIcon from "../CategoryIcon.jsx";
 import "./RentSoonCard.css";
 
@@ -51,9 +51,6 @@ export default function RentSoonCard() {
   return (
     <article className="pb-card pb-d pb-grain rs">
       <div className="pb-inner">
-        <span className="rs-eyebrow">
-          <Sparkles /> Coming soon
-        </span>
         <h2 className="pb-title rs-title">Need it once? Rent it.</h2>
         <p className="pb-sub rs-sub">
           A racket for tonight, a toolkit for move-in day. Rent from students on your campus, by the day.
@@ -64,15 +61,21 @@ export default function RentSoonCard() {
             <span className="rs-ghost-img">
               <ShoeIcon />
             </span>
-            <i />
-            <i />
+            <p className="rs-g-title">Running shoes</p>
+            <p className="rs-g-meta">Size UK 9 · worn twice</p>
+            <p className="rs-g-price">
+              <b>₹40</b>/day
+            </p>
           </div>
           <div className="rs-ghost rs-ghost--r">
             <span className="rs-ghost-img">
               <ToolkitIcon />
             </span>
-            <i />
-            <i />
+            <p className="rs-g-title">Screwdriver kit</p>
+            <p className="rs-g-meta">12 bits · Block C</p>
+            <p className="rs-g-price">
+              <b>₹25</b>/day
+            </p>
           </div>
           <div className="rs-listing">
             <div className="rs-photo">

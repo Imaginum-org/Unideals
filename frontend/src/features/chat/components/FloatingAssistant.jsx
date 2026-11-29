@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUp,
+  ArrowUpRight,
   Camera,
   ChevronUp,
   History,
@@ -15,10 +16,13 @@ import {
   RotateCw,
   Search,
   ShieldCheck,
+  Sparkles,
   Square,
   Tag,
+  TrendingUp,
   Wallet,
   X,
+  Zap,
 } from "lucide-react";
 import { getAssistantChat, rateAssistantReply, sendAssistantMessage } from "../api/assistantApi.js";
 import Wordmark from "../../../components/ui/Wordmark.jsx";
@@ -35,14 +39,49 @@ import AssistantHistoryPanel from "./AssistantHistoryPanel.jsx";
 import { AssistantThemePicker, AssistantWallpaper } from "./AssistantThemes.jsx";
 import { useAssistantTheme } from "../utils/assistantThemes.js";
 
+// Each action gets its own soft accent so the grid reads at a glance.
 const quickActions = [
-  { icon: Search, title: "Find a deal", hint: "Affordable electronics", prompt: "Find affordable electronics" },
-  { icon: Wallet, title: "Shop on a budget", hint: "Cycles under ₹3,000", prompt: "Cycles under ₹3,000" },
-  { icon: Tag, title: "Sell something", hint: "Draft a listing", prompt: "Help me sell a textbook" },
-  { icon: IndianRupee, title: "Price check", hint: "Is it a fair deal?", prompt: "Check a fair price" },
+  {
+    icon: Search,
+    title: "Find a deal",
+    hint: "Affordable electronics",
+    prompt: "Find affordable electronics",
+    tint: "bg-indigo-50 text-indigo-600 ring-indigo-500/15 dark:bg-indigo-500/15 dark:text-indigo-300",
+  },
+  {
+    icon: Wallet,
+    title: "Shop on a budget",
+    hint: "Cycles under ₹3,000",
+    prompt: "Cycles under ₹3,000",
+    tint: "bg-emerald-50 text-emerald-600 ring-emerald-500/15 dark:bg-emerald-500/15 dark:text-emerald-300",
+  },
+  {
+    icon: Tag,
+    title: "Sell something",
+    hint: "Draft a listing",
+    prompt: "Help me sell a textbook",
+    tint: "bg-amber-50 text-amber-600 ring-amber-500/20 dark:bg-amber-500/15 dark:text-amber-300",
+  },
+  {
+    icon: IndianRupee,
+    title: "Price check",
+    hint: "Is it a fair deal?",
+    prompt: "Check a fair price",
+    tint: "bg-sky-50 text-sky-600 ring-sky-500/15 dark:bg-sky-500/15 dark:text-sky-300",
+  },
 ];
 
-const welcomeSuggestions = ["Campus safety tips", "Show trending items", "How do boosts work?"];
+const welcomeSuggestions = [
+  { icon: ShieldCheck, label: "Safety tips", prompt: "Campus safety tips" },
+  { icon: TrendingUp, label: "Trending now", prompt: "Show trending items" },
+  { icon: Zap, label: "How boosts work", prompt: "How do boosts work?" },
+];
+
+const headerButton =
+  "flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-900/[0.05] hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4A4DFE]/40 sm:h-8 sm:w-8 dark:text-zinc-400 dark:hover:bg-white/[0.07] dark:hover:text-white";
+
+const assistantBubble =
+  "bg-white text-slate-700 ring-1 ring-slate-900/[0.06] shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_28px_-20px_rgba(30,27,75,0.35)] dark:bg-[#1A1C22] dark:text-zinc-200 dark:ring-white/[0.07]";
 
 const initialMessage = {
   id: "welcome",
@@ -131,31 +170,34 @@ const saveMessages = (messages) => {
    MorphMark: the navbar's live U <-> logo morph, glyph only. */
 const BrandMark = ({ className = "h-7 w-7" }) => (
   <span
-    className={`flex shrink-0 items-center justify-center rounded-full bg-[#EEF0FF] ring-1 ring-[#4A4DFE]/10 dark:bg-[#4A4DFE]/15 dark:ring-[#4A4DFE]/25 ${className}`}
+    className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#5B5EFF] via-[#4A4DFE] to-[#7C4DFF] shadow-[0_4px_12px_-4px_rgba(74,77,254,0.65)] ring-1 ring-inset ring-white/20 ${className}`}
     aria-hidden="true"
   >
-    <svg viewBox={LOGO_VIEWBOX} className="h-[55%] w-[55%]" fill="none">
+    <svg viewBox={LOGO_VIEWBOX} className="h-[52%] w-[52%]" fill="none">
       {LOGO_PATHS.map((p) => (
-        <path key={p.transform} transform={p.transform} d={p.d} fill="#4A4DFE" />
+        <path key={p.transform} transform={p.transform} d={p.d} fill="#FFFFFF" />
       ))}
     </svg>
   </span>
 );
 
-const MorphMark = ({ fontSize = 26, active, className = "" }) => (
-  <span
-    className={`flex shrink-0 items-center justify-center rounded-full bg-[#EEF0FF] ring-1 ring-[#4A4DFE]/10 dark:bg-[#4A4DFE]/15 dark:ring-[#4A4DFE]/25 ${className}`}
-    aria-hidden="true"
-  >
-    <Wordmark
-      markOnly
-      reversed
-      active={active}
-      fontSize={fontSize}
-      fontWeight={800}
-      letterSpacing={0}
-      className="text-[#0F172A] dark:text-white"
-    />
+// The live logo morph sits on white (its logo state is brand indigo), framed
+// by a thin brand-gradient ring.
+const MorphMark = ({ fontSize = 26, active, size = "h-10 w-10" }) => (
+  <span className={`relative flex shrink-0 ${size}`} aria-hidden="true">
+    <span className="relative flex h-full w-full rounded-full bg-gradient-to-br from-[#4A4DFE] via-[#7C5CFF] to-[#A78BFA] p-[1.5px] shadow-[0_8px_20px_-10px_rgba(74,77,254,0.8)]">
+      <span className="flex h-full w-full items-center justify-center rounded-full bg-white dark:bg-[#16181C]">
+        <Wordmark
+          markOnly
+          reversed
+          active={active}
+          fontSize={fontSize}
+          fontWeight={800}
+          letterSpacing={0}
+          className="text-[#0F172A] dark:text-white"
+        />
+      </span>
+    </span>
   </span>
 );
 
@@ -226,7 +268,7 @@ const ProductCard = ({ product }) => {
   return (
     <Link
       to={`/product/${product._id}`}
-      className="group flex w-[156px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-[0_10px_24px_-12px_rgba(79,70,229,.45)] dark:border-zinc-800 dark:bg-[#1B1D22] dark:hover:border-indigo-500/50"
+      className="group flex w-[156px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] ring-1 ring-slate-900/[0.06] transition hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-14px_rgba(74,77,254,0.45)] hover:ring-[#4A4DFE]/30 dark:bg-[#1A1C22] dark:ring-white/[0.07] dark:hover:ring-[#4A4DFE]/50"
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-zinc-800">
         <img
@@ -278,11 +320,11 @@ const SeeAllCard = ({ query }) => (
 const TypingIndicator = () => (
   <div className="flex items-end gap-2" role="status" aria-label="Assistant is typing">
     <BrandMark className="h-7 w-7" />
-    <div className="flex items-center gap-1 rounded-2xl rounded-bl-md border border-slate-200/80 bg-white px-3.5 py-3 dark:border-zinc-800 dark:bg-[#1B1D22]">
+    <div className={`flex items-center gap-1 rounded-[20px] rounded-tl-md px-4 py-3.5 ${assistantBubble}`}>
       {[0, 1, 2].map((dot) => (
         <span
           key={dot}
-          className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-400 motion-reduce:animate-none"
+          className="h-1.5 w-1.5 animate-bounce rounded-full bg-gradient-to-br from-[#5B5EFF] to-[#8B5CF6] motion-reduce:animate-none"
           style={{ animationDelay: `${dot * 140}ms`, animationDuration: "900ms" }}
         />
       ))}
@@ -291,45 +333,53 @@ const TypingIndicator = () => (
 );
 
 const WelcomeHero = ({ name, onPick }) => (
-  <div className="flex flex-col items-center px-1 pt-3 text-center">
-    <div className="relative mb-3 h-16 w-16">
-      <span className="absolute -inset-3 rounded-full bg-[#4A4DFE]/15 blur-xl" />
-      <MorphMark fontSize={40} className="relative h-16 w-16" />
-    </div>
-    <h3 className="text-[19px] font-bold tracking-tight text-slate-900 dark:text-white">
-      {name ? `Hey ${name}! 👋` : "Hey there! 👋"}
+  <div className="flex flex-col px-0.5 pt-3">
+    <h3 className="text-[24px] font-bold leading-[1.18] tracking-[-0.025em] text-slate-900 dark:text-white">
+      {name ? `Hey ${name} 👋` : "Hey there 👋"}
+      <span className="block bg-gradient-to-r from-[#4A4DFE] via-[#7C5CFF] to-[#B06AF5] bg-clip-text pb-0.5 text-transparent dark:from-[#8B8DFF] dark:via-[#A78BFA] dark:to-[#D8A8FF]">
+        How can I help today?
+      </span>
     </h3>
-    <p className="mt-1 max-w-[290px] text-[13.5px] leading-relaxed text-slate-500 dark:text-zinc-400">
-      I can find listings, check fair prices, help you sell, and keep your deals safe.
+    <p className="mt-2 max-w-[300px] text-[13.5px] leading-relaxed text-slate-500 dark:text-zinc-400">
+      Find listings, check fair prices, sell faster and deal safely on campus.
     </p>
-    <div className="mt-5 grid w-full grid-cols-2 gap-2">
-      {quickActions.map(({ icon: Icon, title, hint, prompt }) => (
+
+    <div className="mt-5 grid grid-cols-2 gap-2.5">
+      {quickActions.map(({ icon: Icon, title, hint, prompt, tint }) => (
         <button
           key={title}
           type="button"
           onClick={() => onPick(prompt)}
-          className="group flex flex-col items-start gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-[#4A4DFE]/40 hover:shadow-[0_8px_20px_-12px_rgba(74,77,254,0.35)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4A4DFE]/40 dark:border-zinc-800 dark:bg-[#1B1D22] dark:hover:border-[#4A4DFE]/50"
+          className="group relative flex flex-col items-start gap-3 rounded-2xl bg-white/90 p-3.5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] ring-1 ring-slate-900/[0.06] backdrop-blur-sm transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_14px_30px_-16px_rgba(30,27,75,0.40)] hover:ring-[#4A4DFE]/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4A4DFE]/50 motion-reduce:hover:translate-y-0 dark:bg-white/[0.04] dark:ring-white/[0.07] dark:hover:bg-white/[0.06] dark:hover:ring-[#4A4DFE]/40"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF0FF] text-[#4A4DFE] ring-1 ring-inset ring-[#4A4DFE]/10 transition group-hover:bg-[#4A4DFE] group-hover:text-white dark:bg-[#4A4DFE]/15 dark:text-indigo-300">
-            <Icon className="h-4 w-4" />
+          <span className={`flex h-9 w-9 items-center justify-center rounded-xl ring-1 ring-inset ${tint}`}>
+            <Icon className="h-[18px] w-[18px]" />
           </span>
-          <span>
-            <span className="block text-[13px] font-semibold text-slate-900 dark:text-white">{title}</span>
-            <span className="block text-[11.5px] text-slate-500 dark:text-zinc-400">{hint}</span>
+          <ArrowUpRight
+            aria-hidden="true"
+            className="absolute right-3 top-3 h-4 w-4 text-slate-300 opacity-0 transition duration-200 group-hover:opacity-100 group-hover:text-[#4A4DFE] group-focus-visible:opacity-100 dark:text-zinc-600 dark:group-hover:text-indigo-300"
+          />
+          <span className="min-w-0 max-w-full">
+            <span className="block truncate text-[13.5px] font-semibold tracking-[-0.01em] text-slate-900 dark:text-white">{title}</span>
+            <span className="mt-0.5 block truncate text-[12px] text-slate-500 dark:text-zinc-400">{hint}</span>
           </span>
         </button>
       ))}
     </div>
-    <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-      {welcomeSuggestions.map((suggestion) => (
+
+    <p className="mt-5 flex items-center gap-1.5 px-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-zinc-500">
+      <Sparkles className="h-3 w-3" /> Try asking
+    </p>
+    <div className="mt-2 flex flex-wrap gap-1.5">
+      {welcomeSuggestions.map(({ icon: Icon, label, prompt }) => (
         <button
-          key={suggestion}
+          key={label}
           type="button"
-          onClick={() => onPick(suggestion)}
-          className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white/70 px-3 py-1.5 text-[12px] font-medium text-slate-600 transition hover:border-indigo-300 hover:text-indigo-700 dark:border-zinc-800 dark:bg-transparent dark:text-zinc-300"
+          onClick={() => onPick(prompt)}
+          className="group inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[12.5px] font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] ring-1 ring-slate-900/[0.07] backdrop-blur-sm transition hover:bg-white hover:text-[#4A4DFE] hover:ring-[#4A4DFE]/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4A4DFE]/50 dark:bg-white/[0.04] dark:text-zinc-300 dark:ring-white/[0.08] dark:hover:text-indigo-300 dark:hover:ring-[#4A4DFE]/40"
         >
-          {suggestion === "Campus safety tips" && <ShieldCheck className="h-3.5 w-3.5" />}
-          {suggestion}
+          <Icon className="h-3.5 w-3.5 text-[#4A4DFE]/70 transition group-hover:text-[#4A4DFE] dark:text-indigo-300/80" />
+          {label}
         </button>
       ))}
     </div>
@@ -1037,27 +1087,30 @@ const FloatingAssistant = () => {
             {...panelMotion}
             transition={{ type: "spring", stiffness: 380, damping: 32 }}
             style={{ transformOrigin: "bottom right" }}
-            className="fixed inset-0 z-[80] flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F7F8FA] sm:relative sm:inset-auto sm:z-auto sm:mb-3 sm:h-[min(700px,calc(100dvh-7.5rem))] sm:w-[400px] sm:rounded-2xl sm:border sm:border-slate-200/80 sm:shadow-[0_24px_64px_-20px_rgba(15,23,42,0.30),0_4px_12px_-4px_rgba(15,23,42,0.08)] lg:w-[420px] dark:bg-[#111215] sm:dark:border-zinc-800 sm:dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.7)]"
+            className="fixed inset-0 z-[80] flex h-[100dvh] w-full flex-col overflow-hidden bg-[#F7F8FA] sm:relative sm:inset-auto sm:z-auto sm:mb-3 sm:h-[min(700px,calc(100dvh-7.5rem))] sm:w-[400px] sm:rounded-[26px] sm:shadow-[0_40px_90px_-30px_rgba(30,27,75,0.42),0_10px_30px_-12px_rgba(15,23,42,0.12)] sm:ring-1 sm:ring-slate-900/[0.07] lg:w-[420px] dark:bg-[#111215] sm:dark:shadow-[0_32px_80px_-20px_rgba(0,0,0,0.75)] sm:dark:ring-white/[0.08]"
           >
             {/* Header */}
-            <header className="relative z-10 flex items-center justify-between gap-2 border-b border-slate-200/70 bg-white px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] sm:px-4 sm:py-3 dark:border-zinc-800 dark:bg-[#16181C]">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <div className="relative h-10 w-10 shrink-0">
-                  <MorphMark fontSize={24} className="h-10 w-10" />
+            <header className="relative z-10 flex items-center justify-between gap-2 border-b border-slate-900/[0.06] bg-white/90 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl sm:px-4 sm:py-3.5 dark:border-white/[0.06] dark:bg-[#16181C]/90">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="relative shrink-0">
+                  <MorphMark fontSize={24} size="h-10 w-10" />
                   <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-[#16181C]" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <h2 className="truncate text-[15px] font-semibold tracking-tight text-slate-900 dark:text-white">Unideals AI</h2>
-                    <span className="rounded-md bg-slate-100 px-1.5 py-[1px] text-[10px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-white/5 dark:text-zinc-300 dark:ring-white/10">Beta</span>
+                    <h2 className="truncate text-[15px] font-bold tracking-[-0.015em] text-slate-900 dark:text-white">Unideals AI</h2>
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-gradient-to-r from-[#4A4DFE]/10 to-violet-500/10 px-1.5 py-[1px] text-[10px] font-semibold text-[#4A4DFE] ring-1 ring-inset ring-[#4A4DFE]/20 dark:from-[#4A4DFE]/20 dark:to-violet-500/20 dark:text-indigo-300 dark:ring-indigo-400/25">
+                      <Sparkles className="h-2.5 w-2.5" />
+                      Beta
+                    </span>
                   </div>
-                  <p className="truncate text-[11.5px] font-medium text-slate-500 dark:text-zinc-400">
-                    {isTyping ? "Typing…" : "Your campus shopping buddy"}
+                  <p className={`truncate text-[12px] font-medium ${isTyping ? "text-[#4A4DFE] dark:text-indigo-300" : "text-slate-500 dark:text-zinc-400"}`}>
+                    {isTyping ? "Thinking…" : "Your campus shopping buddy"}
                   </p>
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center">
+              <div className="flex shrink-0 items-center gap-0.5">
                 <AssistantThemePicker
                   theme={chatTheme}
                   onChange={setChatTheme}
@@ -1069,7 +1122,7 @@ const FloatingAssistant = () => {
                   <button
                     type="button"
                     onClick={() => setHistoryOpen(true)}
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 sm:h-8 sm:w-8 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
+                    className={headerButton}
                     aria-label="Recent chats"
                     title="Recent chats"
                   >
@@ -1080,7 +1133,7 @@ const FloatingAssistant = () => {
                   <button
                     type="button"
                     onClick={resetChat}
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 sm:h-8 sm:w-8 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
+                    className={headerButton}
                     aria-label="Start a new chat"
                     title="New chat"
                   >
@@ -1090,7 +1143,7 @@ const FloatingAssistant = () => {
                 <button
                   type="button"
                   onClick={() => setIsMinimized(true)}
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 sm:h-8 sm:w-8 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
+                  className={headerButton}
                   aria-label="Minimize assistant"
                   title="Minimize (Esc)"
                 >
@@ -1099,7 +1152,7 @@ const FloatingAssistant = () => {
                 <button
                   type="button"
                   onClick={endChat}
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-rose-50 sm:h-8 sm:w-8 hover:text-rose-600 dark:text-zinc-400 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                  className={`${headerButton} hover:!bg-rose-50 hover:!text-rose-600 dark:hover:!bg-rose-500/10 dark:hover:!text-rose-400`}
                   aria-label="End chat and close assistant"
                   title="End chat"
                 >
@@ -1114,7 +1167,7 @@ const FloatingAssistant = () => {
             <div
               aria-live="polite"
               aria-relevant="additions text"
-              className="no-scrollbar relative flex-1 space-y-4 overflow-y-auto px-4 py-4"
+              className="no-scrollbar relative flex-1 space-y-5 overflow-y-auto px-4 pb-10 pt-5"
             >
               {messages.map((message, index) => {
                 if (message.isWelcome) {
@@ -1129,7 +1182,7 @@ const FloatingAssistant = () => {
                 return (
                   <div key={message.id || `${message.sender}-${index}`} className={`animate-chat-in flex flex-col ${isUser ? "items-end" : "items-start"}`}>
                     {isUser ? (
-                      <div className="max-w-[85%] rounded-2xl rounded-br-md bg-[#4A4DFE] px-3.5 py-2.5 text-[14px] leading-relaxed text-white">
+                      <div className="max-w-[82%] rounded-[20px] rounded-br-md bg-gradient-to-br from-[#5B5EFF] to-[#4A4DFE] px-4 py-2.5 text-[14px] leading-relaxed text-white shadow-[0_10px_22px_-12px_rgba(74,77,254,0.8)]">
                         {message.mediaPreview && (
                           <img src={message.mediaPreview} alt="Uploaded for the assistant" className="mb-2 max-h-40 rounded-xl object-cover" />
                         )}
@@ -1139,14 +1192,14 @@ const FloatingAssistant = () => {
                         <span className="whitespace-pre-line break-words">{message.text}</span>
                       </div>
                     ) : (
-                      <div className="flex w-full items-start gap-2">
+                      <div className="flex w-full items-start gap-2.5">
                         <BrandMark className="mt-0.5 h-7 w-7" />
                         <div className="min-w-0 flex-1">
                           <div
-                            className={`w-fit max-w-full rounded-2xl rounded-tl-md px-3.5 py-2.5 text-[14px] leading-relaxed ${
+                            className={`w-fit max-w-full rounded-[20px] rounded-tl-md px-4 py-3 text-[14px] leading-relaxed ${
                               message.isError
-                                ? "border border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
-                                : "border border-slate-200/80 bg-white text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-zinc-800 dark:bg-[#1B1D22] dark:text-zinc-200"
+                                ? "bg-rose-50 text-rose-700 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30"
+                                : assistantBubble
                             }`}
                           >
                             <RichText text={message.text} />
@@ -1181,7 +1234,7 @@ const FloatingAssistant = () => {
                           {message.route && !message.draft && (
                             <Link
                               to={message.route}
-                              className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3.5 py-1.5 text-[12.5px] font-semibold text-white shadow-[0_6px_16px_-8px_rgba(79,70,229,.8)] transition hover:bg-indigo-700"
+                              className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-br from-[#5B5EFF] to-[#4A4DFE] px-3.5 py-1.5 text-[12.5px] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(74,77,254,0.85)] transition hover:brightness-110"
                             >
                               {message.routeLabel || "Open page"} <ArrowRight className="h-3.5 w-3.5" />
                             </Link>
@@ -1203,7 +1256,7 @@ const FloatingAssistant = () => {
                                   key={suggestion}
                                   type="button"
                                   onClick={() => sendMessage(suggestion)}
-                                  className="rounded-full border border-indigo-200/70 bg-white px-3 py-1.5 text-[12px] font-medium text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50 dark:border-indigo-500/30 dark:bg-transparent dark:text-indigo-300 dark:hover:bg-indigo-500/10"
+                                  className="rounded-full bg-white/90 px-3 py-1.5 text-[12.5px] font-medium text-[#4A4DFE] shadow-[0_1px_2px_rgba(15,23,42,0.04)] ring-1 ring-[#4A4DFE]/20 backdrop-blur-sm transition hover:bg-[#4A4DFE] hover:text-white hover:ring-[#4A4DFE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4A4DFE]/50 dark:bg-white/[0.04] dark:text-indigo-300 dark:ring-indigo-400/25 dark:hover:bg-[#4A4DFE] dark:hover:text-white"
                                 >
                                   {suggestion}
                                 </button>
@@ -1222,8 +1275,9 @@ const FloatingAssistant = () => {
             </div>
             </div>
 
-            {/* Composer */}
-            <div className="relative border-t border-slate-200/70 bg-white px-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 sm:pb-2.5 dark:border-zinc-800 dark:bg-[#16181C]">
+            {/* Composer: floats over the bottom of the thread, fading the wallpaper out behind it */}
+            <div className="pointer-events-none relative z-10 -mt-8 bg-gradient-to-t from-[#F7F8FA] from-60% to-transparent px-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-8 sm:px-4 sm:pb-3 dark:from-[#111215]">
+            <div className="pointer-events-auto relative">
               <AnimatePresence>
                 {cameraMenuOpen && (
                   <motion.div
@@ -1231,7 +1285,7 @@ const FloatingAssistant = () => {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 6 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute bottom-full left-3 mb-2 w-52 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1 shadow-xl dark:border-zinc-800 dark:bg-[#1B1D22]"
+                    className="absolute bottom-full left-0 mb-2 w-52 overflow-hidden rounded-2xl bg-white p-1 shadow-[0_18px_40px_-16px_rgba(30,27,75,0.40)] ring-1 ring-slate-900/[0.08] dark:bg-[#1A1C22] dark:ring-white/[0.08]"
                   >
                     <button type="button" onClick={() => uploadInputRef.current?.click()} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-slate-700 transition hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-zinc-800">
                       <ImagePlus className="h-4 w-4 text-indigo-500" /> Upload a photo
@@ -1268,7 +1322,7 @@ const FloatingAssistant = () => {
 
               <form
                 onSubmit={handleSubmit}
-                className="flex items-end gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition focus-within:border-[#4A4DFE]/50 focus-within:ring-4 focus-within:ring-[#4A4DFE]/10 dark:border-zinc-800 dark:bg-[#1B1D22] dark:focus-within:border-[#4A4DFE]/50"
+                className="flex items-end gap-1 rounded-[22px] bg-white p-1.5 shadow-[0_14px_34px_-16px_rgba(30,27,75,0.30),0_2px_6px_-2px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.08] transition focus-within:shadow-[0_14px_34px_-14px_rgba(74,77,254,0.35),0_2px_6px_-2px_rgba(15,23,42,0.06)] focus-within:ring-2 focus-within:ring-[#4A4DFE]/45 dark:bg-[#1A1C22] dark:ring-white/[0.08] dark:focus-within:ring-[#4A4DFE]/60"
               >
                 <button
                   type="button"
@@ -1276,7 +1330,7 @@ const FloatingAssistant = () => {
                   title="Search with a photo"
                   aria-expanded={cameraMenuOpen}
                   onClick={() => setCameraMenuOpen((open) => !open)}
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${cameraMenuOpen ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300" : "text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"}`}
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${cameraMenuOpen ? "bg-[#4A4DFE]/10 text-[#4A4DFE] dark:bg-indigo-500/20 dark:text-indigo-300" : "text-slate-500 hover:bg-slate-900/[0.05] hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-white/[0.07] dark:hover:text-white"}`}
                 >
                   <Camera className="h-[18px] w-[18px]" />
                 </button>
@@ -1297,22 +1351,23 @@ const FloatingAssistant = () => {
                   title={isRecording ? "Stop recording" : "Search by voice"}
                   onClick={handleMicClick}
                   disabled={isTyping}
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-40 ${isRecording ? "bg-rose-500 text-white" : "text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"}`}
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-40 ${isRecording ? "bg-rose-500 text-white shadow-[0_6px_14px_-6px_rgba(244,63,94,0.8)]" : "text-slate-500 hover:bg-slate-900/[0.05] hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-white/[0.07] dark:hover:text-white"}`}
                 >
                   {isRecording ? <Square className="h-3.5 w-3.5 fill-current" /> : <Mic className="h-[18px] w-[18px]" />}
                 </button>
                 <button
                   type="submit"
                   disabled={(!input.trim() && !mediaPreview) || isTyping}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#4A4DFE] text-white transition hover:bg-[#3B3EF0] disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#6366F1] to-[#4A4DFE] text-white shadow-[0_8px_18px_-8px_rgba(74,77,254,0.9)] transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:from-slate-100 disabled:to-slate-100 disabled:text-slate-400 disabled:shadow-none disabled:hover:brightness-100 disabled:active:scale-100 dark:disabled:from-zinc-800 dark:disabled:to-zinc-800 dark:disabled:text-zinc-500"
                   aria-label="Send message"
                 >
                   <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.5} />
                 </button>
               </form>
-              <p className="mt-1.5 text-center text-[10.5px] text-slate-400 dark:text-zinc-500">
+              <p className="mt-2 text-center text-[10.5px] text-slate-400 dark:text-zinc-500">
                 AI can make mistakes. Always inspect items before you pay.
               </p>
+            </div>
             </div>
 
             {historyOpen && userId && (

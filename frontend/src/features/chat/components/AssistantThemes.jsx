@@ -32,10 +32,10 @@ export const AssistantThemePicker = ({ theme, onChange, open, onOpenChange, redu
       <button
         type="button"
         onClick={() => onOpenChange(!open)}
-        className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+        className={`flex h-9 w-9 items-center justify-center rounded-xl transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4A4DFE]/40 sm:h-8 sm:w-8 ${
           open
-            ? "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300"
-            : "text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
+            ? "bg-[#4A4DFE]/10 text-[#4A4DFE] dark:bg-indigo-500/15 dark:text-indigo-300"
+            : "text-slate-500 hover:bg-slate-900/[0.05] hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-white/[0.07] dark:hover:text-white"
         }`}
         aria-label="Chat theme"
         aria-expanded={open}

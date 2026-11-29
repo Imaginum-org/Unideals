@@ -4,27 +4,9 @@
  */
 
 /* ── Shared type ── */
-.rs .rs-eyebrow {
-  position: absolute;
-  z-index: 3;
-  left: calc(16 * var(--u));
-  top: calc(15 * var(--u));
-  display: inline-flex;
-  align-items: center;
-  gap: calc(3.5 * var(--u));
-  height: calc(14 * var(--u));
-  padding: 0 calc(7 * var(--u));
-  border-radius: 999px;
-  font-size: calc(6.4 * var(--u));
-  font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.rs .rs-eyebrow svg { width: calc(7 * var(--u)); height: calc(7 * var(--u)); }
-.rs .rs-title { top: calc(35 * var(--u)); }
+.rs .rs-title { top: calc(18 * var(--u)); }
 .rs .rs-sub {
-  top: calc(60 * var(--u));
+  top: calc(43 * var(--u));
   max-width: calc(215 * var(--u));
   line-height: calc(11.7 * var(--u));
 }
@@ -63,23 +45,34 @@
 .rs-ghost--l .rs-ghost-img { justify-items: start; padding-left: calc(10 * var(--u)); }
 .rs-ghost--r .rs-ghost-img { justify-items: end; padding-right: calc(10 * var(--u)); }
 .rs-ghost-img svg { width: calc(34 * var(--u)); height: calc(34 * var(--u)); }
-.rs-ghost i {
-  display: block;
-  width: 40%;
-  height: calc(5 * var(--u));
-  margin-top: calc(7 * var(--u));
-  border-radius: 999px;
-  background: #eceef3;
+.rs-g-title {
+  margin: calc(7 * var(--u)) 0 0;
+  font-size: calc(7.4 * var(--u));
+  font-weight: 600;
+  line-height: 1.2;
+  color: #0f172a;
 }
-.rs-ghost i:last-child { width: 28%; }
-.rs-ghost--r i { margin-left: auto; }
+.rs-g-meta {
+  margin: calc(2 * var(--u)) 0 0;
+  font-size: calc(5.6 * var(--u));
+  color: #64748b;
+}
+.rs-g-price {
+  margin: calc(5 * var(--u)) 0 0;
+  font-size: calc(5.8 * var(--u));
+  color: #64748b;
+}
+.rs-g-price b { margin-right: calc(1 * var(--u)); font-size: calc(9 * var(--u)); font-weight: 700; color: #3838ec; }
+/* The right card peeks out on its right side, so its text hugs that edge. */
+.rs-ghost--r .rs-g-title,
+.rs-ghost--r .rs-g-meta,
+.rs-ghost--r .rs-g-price { text-align: right; }
+
 /* Soft category tints: sky behind the shoes, mint behind the toolkit. */
 .rs-ghost--l { background: #e3f1ff; }
 .rs-ghost--r { background: #e2f7e8; }
 .rs-ghost--l .rs-ghost-img,
 .rs-ghost--r .rs-ghost-img { background: #ffffff; }
-.rs-ghost--l i { background: #c9e2fb; }
-.rs-ghost--r i { background: #c5ebd0; }
 
 .rs-listing {
   position: absolute;
@@ -156,6 +149,29 @@
   font-size: calc(5.8 * var(--u));
 }
 
+/* ── Hover: whichever listing is under the pointer comes to the front ── */
+.rs-ghost,
+.rs-listing {
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.35s ease;
+}
+.rs-ghost:hover,
+.rs-listing:hover { z-index: 4; }
+.rs-ghost--l:hover { transform: translate(calc(8 * var(--u)), calc(-10 * var(--u))) rotate(-4deg) scale(1.08); }
+.rs-ghost--r:hover { transform: translate(calc(-8 * var(--u)), calc(-10 * var(--u))) rotate(4deg) scale(1.08); }
+.rs-listing:hover { transform: translateY(calc(-6 * var(--u))) scale(1.03); }
+.rs-ghost:hover,
+.rs-listing:hover {
+  box-shadow:
+    0 0 0 1px rgba(56, 56, 236, 0.08),
+    0 calc(20 * var(--u)) calc(34 * var(--u)) calc(-12 * var(--u)) rgba(30, 27, 120, 0.5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rs-ghost,
+  .rs-listing { transition: none; }
+}
+
 /* ═════════ Theme: brand-blue glow on top, lavender floor below (matches the bento) ═════════ */
 .pb-d.rs {
   background:
@@ -165,12 +181,6 @@
 }
 .rs .rs-title { color: #ffffff; }
 .rs .rs-sub { color: rgba(255, 255, 255, 0.86); }
-.rs .rs-eyebrow {
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-}
-.rs .rs-eyebrow svg { color: #fde68a; }
 
 /* Dark mode: same glows over the dark surface; the main listing stays bright. */
 .dark .pb-d.rs {
@@ -184,6 +194,8 @@
 .dark .rs-ghost--r { background: #1d3a2b; }
 .dark .rs-ghost--l .rs-ghost-img,
 .dark .rs-ghost--r .rs-ghost-img { background: rgba(255, 255, 255, 0.08); }
-.dark .rs-ghost--l i { background: #2e4a68; }
-.dark .rs-ghost--r i { background: #2b5540; }
+.dark .rs-g-title { color: #f1f5f9; }
+.dark .rs-g-meta,
+.dark .rs-g-price { color: #94a3b8; }
+.dark .rs-g-price b { color: #a5b4fc; }
 .dark .rs-listing { box-shadow: 0 calc(16 * var(--u)) calc(30 * var(--u)) calc(-12 * var(--u)) rgba(0, 0, 0, 0.6); }
