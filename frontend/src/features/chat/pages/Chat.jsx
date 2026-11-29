@@ -2285,7 +2285,9 @@ const ChatPanel = ({ embedded = false }) => {
                           <button
                             type="button"
                             disabled={busy || !negotiable}
-                            onClick={handleMakeOffer}
+                            // Wrapped: passing the handler directly would hand the
+                            // click event in as `preset` (→ NaN → "Enter a valid amount").
+                            onClick={() => handleMakeOffer()}
                             className="inline-flex h-10 shrink-0 items-center rounded-lg bg-[var(--accent)] px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-50"
                           >
                             Send offer
