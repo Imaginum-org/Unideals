@@ -2,7 +2,7 @@ import { useId } from "react";
 
 /*
  * Shared 3D-styled vector art (no rasters): extruded layers + gradients.
- * Used by the home bento (Pro & Pro+, Trusted community).
+ * Used by the home bento (Pro & Pro+).
  */
 
 /* ── 3D-styled scalloped badge (vector, no raster) ── */
@@ -89,73 +89,3 @@ export const Badge = ({ tone, className }) => {
     </svg>
   );
 };
-
-/* ── 3D-styled glass shield with check (vector, no raster) ── */
-const SHIELD =
-  "M100 12C122 26 150 32 172 34V98C172 152 142 188 100 212C58 188 28 152 28 98V34C50 32 78 26 100 12Z";
-
-export const Shield = ({ className }) => {
-  const id = useId().replace(/:/g, "");
-  const layers = Array.from({ length: 30 }, (_, i) => 30 - i);
-  return (
-    <svg viewBox="-12 0 212 222" className={className} aria-hidden="true">
-      <defs>
-        <linearGradient id={`${id}side`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#6577FF" />
-          <stop offset="0.5" stopColor="#3D4FF2" />
-          <stop offset="1" stopColor="#2537D9" />
-        </linearGradient>
-        <linearGradient id={`${id}face`} x1="0" y1="0.1" x2="1" y2="0.4">
-          <stop offset="0" stopColor="#4C66FF" />
-          <stop offset="0.42" stopColor="#4A95FF" />
-          <stop offset="0.76" stopColor="#4FCBF2" />
-          <stop offset="1" stopColor="#6DEDB8" />
-        </linearGradient>
-        <linearGradient id={`${id}rim`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#B9C6FF" />
-          <stop offset="0.5" stopColor="#9DEBFF" />
-          <stop offset="1" stopColor="#8AF5C8" />
-        </linearGradient>
-        <linearGradient id={`${id}inner`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#6FA2FF" />
-          <stop offset="0.5" stopColor="#3D6CFF" />
-          <stop offset="1" stopColor="#3FA8F0" />
-        </linearGradient>
-        <linearGradient id={`${id}check`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#F2F8FF" />
-          <stop offset="1" stopColor="#9EC3FF" />
-        </linearGradient>
-        <radialGradient id={`${id}gloss`} cx="0.3" cy="0.18" r="0.55">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.5" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </radialGradient>
-        <filter id={`${id}blur`} x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="9" />
-        </filter>
-      </defs>
-      {/* Soft cyan glow */}
-      <path d={SHIELD} fill="#58D8FF" opacity="0.35" filter={`url(#${id}blur)`} />
-      {/* Extrusion */}
-      {layers.map((k) => (
-        <path key={k} d={SHIELD} fill={`url(#${id}side)`} transform={`translate(${-k * 0.9} ${k * 0.16})`} />
-      ))}
-      {/* Specular glare along the extruded edge */}
-      <path d="M3 44V100C3 150 30 186 72 210" fill="none" stroke="#fff" strokeOpacity="0.7" strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M-4 52V104C-4 146 16 176 46 198" fill="none" stroke="#C9D3FF" strokeOpacity="0.45" strokeWidth="5" strokeLinecap="round" />
-      {/* Face + rim */}
-      <path d={SHIELD} fill={`url(#${id}face)`} />
-      <path d={SHIELD} fill="none" stroke={`url(#${id}rim)`} strokeWidth="4" opacity="0.95" />
-      {/* Inner glass panel */}
-      <path d={SHIELD} transform="translate(20 22) scale(0.8)" fill={`url(#${id}inner)`} opacity="0.95" />
-      <path d={SHIELD} transform="translate(20 22) scale(0.8)" fill="none" stroke="#fff" strokeOpacity="0.5" strokeWidth="1.8" />
-      {/* Check mark (extruded) */}
-      <path d="M70 114L92 136L134 90" fill="none" stroke="#2A4FE0" strokeWidth="21" strokeLinecap="round" strokeLinejoin="round" transform="translate(-6 5.5)" />
-      <path d="M70 114L92 136L134 90" fill="none" stroke="#3E6CF2" strokeWidth="21" strokeLinecap="round" strokeLinejoin="round" transform="translate(-3 2.8)" />
-      <path d="M70 114L92 136L134 90" fill="none" stroke={`url(#${id}check)`} strokeWidth="21" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M70 114L92 136L134 90" fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" transform="translate(-1.6 -4.2)" />
-      <path d={SHIELD} fill={`url(#${id}gloss)`} />
-    </svg>
-  );
-};
-
-

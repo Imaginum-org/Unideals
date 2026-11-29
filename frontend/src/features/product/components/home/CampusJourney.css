@@ -1,0 +1,395 @@
+/*
+ * CampusJourney — VIT Vellore scene (home "From one hostel room to another").
+ * Builds on the shared `.cj-*` draw-in rules in styles/index.css; everything
+ * here is scoped to `.cj-vit` so the profile banner is untouched.
+ *
+ * Colour: the site's own palette only (white, slate, brand indigo and its
+ * lavender tints), kept very soft. Every colour is a token below with a
+ * dark-mode twin; green appears only on the final "Delivered" step, the
+ * site's success colour.
+ */
+
+/* ── Tokens ──
+   Site palette only, kept very light: white, slate, brand indigo and its
+   lavender tints, plus the soft amber / emerald of the Pro badges, the sky
+   blue of the category icons and the Girl Mode pink. Shared tokens first,
+   then one hue set per building (outline + near-white fill + glass + lit). */
+.cj-vit {
+  --cj-wall: #fbfbfe;
+  --cj-wall-alt: #f7f7fd;
+  --cj-stone: #f8f9fb;
+  --cj-tower: #f6f6fe;
+  --cj-roof: #eef0f4;
+  --cj-badge: #ffffff;
+  --cj-door: #eef0f4;
+  --cj-awning: #eeeffe;
+  --cj-glass: #eceefb;
+  --cj-glass-deep: #e6e7fc;
+  --cj-glass-alt: #e9ebfb;
+  --cj-lit: #dddcfb;
+  --cj-leaf: #f3faf6;
+  --cj-leaf-2: #e8f5ec;
+  --cj-leaf-hi: #fbfdfb;
+  --cj-leaf-line: #cbdfd6;
+  --cj-trunk: #dad4cc;
+  --cj-lawn: #f6fbf8;
+  --cj-cloud: #eef2fb;
+  --cj-bird: #aeb6c8;
+  --cj-road: #f2f2fc;
+  --cj-road-edge: #e4e5f4;
+  --cj-walk-a: #b3b1f9;
+  --cj-flag: #fbe2ec;
+  --cj-beacon: #f7bfd2;
+  --cj-head: #e2e8f0;
+  --cj-parcel: #fef7e6;
+  --cj-parcel-ink: #e1cfaa;
+  --cj-line-hover: #a5b0c4;
+  --cj-tyre: #94a3b8;
+  --cj-chip: #f1f5f9;
+  --cj-sign: #94a3b8;
+}
+.dark .cj-vit {
+  --cj-wall: #1d1f24;
+  --cj-wall-alt: #1e1f27;
+  --cj-stone: #1f2126;
+  --cj-tower: #1f2029;
+  --cj-roof: #272a30;
+  --cj-badge: #1a1d20;
+  --cj-door: #2a2d34;
+  --cj-awning: #25263a;
+  --cj-glass: #262938;
+  --cj-glass-deep: #282a40;
+  --cj-glass-alt: #25283a;
+  --cj-lit: #34356a;
+  --cj-leaf: #1e2523;
+  --cj-leaf-2: #212b27;
+  --cj-leaf-hi: #242e2a;
+  --cj-leaf-line: #3d4d48;
+  --cj-trunk: #464342;
+  --cj-lawn: #1c2020;
+  --cj-cloud: #1f2128;
+  --cj-bird: #4b5563;
+  --cj-road: #1d1f26;
+  --cj-road-edge: #2a2d36;
+  --cj-walk-a: #6d6af0;
+  --cj-flag: #432f3a;
+  --cj-beacon: #9f5f77;
+  --cj-head: #9ca3af;
+  --cj-parcel: #383228;
+  --cj-parcel-ink: #7e6e50;
+  --cj-line-hover: #5b6270;
+  --cj-tyre: #9ca3af;
+  --cj-chip: #24282e;
+  --cj-sign: #6b7280;
+}
+
+/* ── Per-building hues (light outline + near-white fill) ── */
+.cj-vit .cj-hue-amber {
+  --cj-line: #e5dbc5;
+  --cj-line-hover: #decaa0;
+  --cj-wall: #fffcf7;
+  --cj-wall-alt: #fffcf7;
+  --cj-roof: #fdf7ec;
+  --cj-awning: #fef7e8;
+  --cj-door: #fbf5e8;
+  --cj-glass: #f7fafd;
+  --cj-lit: #fef3d6;
+  --cj-sign: #bda880;
+}
+.cj-vit .cj-hue-indigo {
+  --cj-line: #d5d6f2;
+  --cj-line-hover: #c0c0f0;
+  --cj-stone: #fcfcff;
+  --cj-roof: #f7f7fe;
+  --cj-awning: #f6f6fe;
+  --cj-glass: #f5f4fe;
+  --cj-glass-deep: #f0f0fd;
+  --cj-lit: #e8e7fc;
+  --cj-sign: #9fa2dd;
+}
+.cj-vit .cj-hue-sky {
+  --cj-line: #cbdfed;
+  --cj-line-hover: #adcfe7;
+  --cj-wall: #f9fcff;
+  --cj-tower: #f9fcff;
+  --cj-roof: #f3f9fd;
+  --cj-awning: #f0f7fd;
+  --cj-glass-alt: #eef7fc;
+  --cj-lit: #e0f0fa;
+  --cj-sign: #8db1cc;
+}
+.cj-vit .cj-hue-emerald {
+  --cj-line: #cfe4db;
+  --cj-line-hover: #b5d8c6;
+  --cj-wall-alt: #f9fdfa;
+  --cj-roof: #f2faf5;
+  --cj-awning: #f1faf3;
+  --cj-glass: #f1f9f3;
+  --cj-lit: #e2f5e9;
+  --cj-sign: #8dbaa8;
+}
+.dark .cj-vit .cj-hue-amber {
+  --cj-line: #4e483e;
+  --cj-line-hover: #655944;
+  --cj-wall: #201f1e;
+  --cj-wall-alt: #201f1e;
+  --cj-roof: #252320;
+  --cj-awning: #262420;
+  --cj-door: #24272d;
+  --cj-glass: #22252c;
+  --cj-lit: #3a3425;
+  --cj-sign: #908064;
+}
+.dark .cj-vit .cj-hue-indigo {
+  --cj-line: #3f415f;
+  --cj-line-hover: #4f507f;
+  --cj-stone: #1e1f28;
+  --cj-roof: #222330;
+  --cj-awning: #222332;
+  --cj-glass: #232533;
+  --cj-glass-deep: #252738;
+  --cj-lit: #2d2e54;
+  --cj-sign: #7c7dba;
+}
+.dark .cj-vit .cj-hue-sky {
+  --cj-line: #364855;
+  --cj-line-hover: #415b6c;
+  --cj-wall: #1c2127;
+  --cj-tower: #1c2127;
+  --cj-roof: #202830;
+  --cj-awning: #202830;
+  --cj-glass-alt: #1f2934;
+  --cj-lit: #22384a;
+  --cj-sign: #6d8fa9;
+}
+.dark .cj-vit .cj-hue-emerald {
+  --cj-line: #364742;
+  --cj-line-hover: #415b50;
+  --cj-wall-alt: #1c2121;
+  --cj-roof: #1f2827;
+  --cj-awning: #1f2827;
+  --cj-glass: #1f2827;
+  --cj-lit: #213b30;
+  --cj-sign: #6d9786;
+}
+
+/* Soft sky wash behind the scene */
+.cj-sky { background: linear-gradient(180deg, #f8f9ff 0%, rgba(248, 249, 255, 0) 55%); }
+.dark .cj-sky { background: linear-gradient(180deg, rgba(56, 56, 236, 0.05) 0%, rgba(0, 0, 0, 0) 55%); }
+
+/* ── Building tints ── */
+.cj-vit .cj-fill.t-wall { fill: var(--cj-wall); }
+.cj-vit .cj-fill.t-wall-alt { fill: var(--cj-wall-alt); }
+.cj-vit .cj-fill.t-stone { fill: var(--cj-stone); }
+.cj-vit .cj-fill.t-tower { fill: var(--cj-tower); }
+.cj-vit .cj-fill.t-roof { fill: var(--cj-roof); }
+.cj-vit .cj-fill.t-badge { fill: var(--cj-badge); }
+.cj-vit .cj-fill.t-door { fill: var(--cj-door); }
+.cj-vit .cj-fill.t-awning { fill: var(--cj-awning); }
+.cj-vit .cj-fill.t-leaf { fill: var(--cj-leaf); }
+
+.cj-vit .cj-window { transition: opacity 0.6s ease 1.1s, fill 0.6s ease var(--d, 0s); }
+.cj-vit .cj-window.t-glass { fill: var(--cj-glass); }
+.cj-vit .cj-window.t-glass-deep { fill: var(--cj-glass-deep); }
+.cj-vit .cj-window.t-glass-alt { fill: var(--cj-glass-alt); }
+.cj-vit .cj-window.t-leaf { fill: var(--cj-leaf); }
+.cj-vit .cj-window.t-leaf2 { fill: var(--cj-leaf-2); }
+.cj-vit .cj-window.t-leaf-hi { fill: var(--cj-leaf-hi); }
+.cj-vit .cj-window.is-lit { fill: var(--cj-lit); }
+
+/* Active (courier parked) / hovered building: its own hue deepens a step
+   (outline + sign), glass keeps its tint, lights ripple on floor by floor
+   (see --d). The glass/leaf rules below undo the shared index.css rule that
+   would wash active windows in the accent. */
+.cj-vit .cj-building.is-active .cj-line,
+.cj-vit .cj-building:hover .cj-line { stroke: var(--cj-line-hover); }
+.cj-vit .cj-building.is-active .cj-window.t-glass { fill: var(--cj-glass); }
+.cj-vit .cj-building.is-active .cj-window.t-glass-deep { fill: var(--cj-glass-deep); }
+.cj-vit .cj-building.is-active .cj-window.t-glass-alt { fill: var(--cj-glass-alt); }
+.cj-vit .cj-building.is-active .cj-window.t-leaf { fill: var(--cj-leaf); }
+.cj-vit .cj-building.is-active .cj-window.t-leaf2 { fill: var(--cj-leaf-2); }
+.cj-vit .cj-building.is-active .cj-window.is-lit,
+.cj-vit .cj-building.is-active .cj-window.can-lite,
+.cj-vit .cj-building:hover .cj-window.can-lite { fill: var(--cj-lit); }
+
+.cj-vit .cj-lift { transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.cj-vit .cj-building.is-active .cj-lift { transform: translateY(-1.5px); }
+.cj-vit .cj-building:hover .cj-lift { transform: translateY(-3px); }
+
+/* ── Small parts ── */
+.cj-vit .cj-line.cj-thin { stroke-width: 1; }
+.cj-sign {
+  fill: var(--cj-sign);
+  font-family: Figtree, ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  opacity: 0;
+  transition: opacity 0.6s ease 1.2s, fill 0.4s;
+  pointer-events: none;
+}
+.cj-vit .cj-building.is-active .cj-sign { fill: var(--cj-line-hover); }
+.cj-mullion { stroke: var(--cj-fill); stroke-width: 1.4; opacity: 0; transition: opacity 0.6s ease 1.1s; }
+.cj-knob { fill: var(--cj-sign); opacity: 0; transition: opacity 0.6s ease 1.2s; }
+.cj-gleam { fill: #ffffff; opacity: 0; transition: opacity 0.8s ease 1.3s; pointer-events: none; }
+.cj-awning-stripes { fill: none; stroke: var(--cj-sign); stroke-width: 1; opacity: 0; transition: opacity 0.6s ease 1.2s; }
+.cj-flag { fill: var(--cj-flag); opacity: 0; transition: opacity 0.6s ease 1.3s; transform-box: fill-box; transform-origin: 0 50%; }
+.cj-beacon,
+.cj-beacon-halo { fill: var(--cj-beacon); opacity: 0; }
+.is-drawn .cj-sign,
+.is-drawn .cj-mullion,
+.is-drawn .cj-knob,
+.is-drawn .cj-flag { opacity: 1; }
+.is-drawn .cj-gleam { opacity: 0.55; }
+.dark .is-drawn .cj-gleam { opacity: 0.06; }
+.is-drawn .cj-awning-stripes { opacity: 0.55; }
+.is-drawn .cj-flag { animation: cj-flag 2.8s ease-in-out infinite alternate; }
+.is-drawn .cj-beacon { animation: cj-beacon 2.4s ease-in-out 1.4s infinite; }
+.is-drawn .cj-beacon-halo { animation: cj-halo 2.4s ease-in-out 1.4s infinite; }
+.is-drawn .cj-twinkle { animation: cj-twinkle 4.8s ease-in-out 1.8s infinite; }
+@keyframes cj-flag { to { transform: skewY(-7deg) scaleX(0.9); } }
+@keyframes cj-beacon { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes cj-halo { 0%, 100% { opacity: 0; } 50% { opacity: 0.22; } }
+@keyframes cj-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+/* ── Ground, trees, sky ── */
+.cj-lawn { fill: var(--cj-lawn); opacity: 0; transition: opacity 0.8s ease 1s; }
+.is-drawn .cj-lawn { opacity: 1; }
+.cj-vit .cj-leaf-line { stroke: var(--cj-leaf-line); }
+.cj-vit .cj-trunk { stroke: var(--cj-trunk); stroke-width: 2.2; }
+.cj-sway,
+.cj-rustle { transform-box: fill-box; transform-origin: 50% 100%; }
+.cj-sway { animation: cj-sway 6s ease-in-out infinite alternate; }
+.cj-vtree:hover .cj-rustle { animation: cj-rustle 0.8s ease-in-out; }
+@keyframes cj-sway { from { transform: rotate(-1.3deg); } to { transform: rotate(1.3deg); } }
+@keyframes cj-rustle { 25% { transform: rotate(4deg); } 50% { transform: rotate(-3deg); } 75% { transform: rotate(1.5deg); } }
+
+.cj-drift { animation: cj-drift linear infinite; }
+@keyframes cj-drift { from { transform: translateX(0); } to { transform: translateX(var(--drift)); } }
+.cj-cloud { fill: var(--cj-cloud); opacity: 0; transition: opacity 1.2s ease 1.4s; }
+.is-drawn .cj-cloud { opacity: 0.95; }
+.cj-birds path { fill: none; stroke: var(--cj-bird); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.cj-flap { transform-box: fill-box; transform-origin: center; animation: cj-flap 0.5s ease-in-out infinite alternate; }
+.cj-flap-2 { animation-delay: -0.25s; }
+@keyframes cj-flap { to { transform: scaleY(0.4); } }
+
+/* ── Route ── */
+.cj-vit .cj-road { fill: none; stroke: var(--cj-road); stroke-width: 16; stroke-linecap: round; opacity: 0; transition: opacity 0.8s ease 0.9s; }
+.is-drawn .cj-vit .cj-road { opacity: 1; }
+.cj-vit .cj-rail { stroke-width: 1.5; stroke-dasharray: 2 7; }
+.cj-vit .cj-walked { stroke: url(#cjv-walk); stroke-width: 3; filter: drop-shadow(0 1px 2px var(--accent-ring)); }
+
+/* ── Stations ── */
+.cj-station { transform-box: fill-box; transform-origin: center; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.cj-station:hover { transform: scale(1.12); }
+.cj-station-pad { fill: var(--cj-fill); stroke: var(--cj-road-edge); stroke-width: 1; opacity: 0; transition: opacity 0.6s ease 1.1s, fill 0.4s, stroke 0.4s; }
+.is-drawn .cj-station-pad { opacity: 1; }
+.cj-station.is-on .cj-station-pad { fill: var(--accent-soft); stroke: var(--accent-soft-strong); }
+.cj-station.is-here .cj-stop { filter: drop-shadow(0 3px 6px var(--accent-ring)); }
+.cj-stop-check { fill: none; stroke: #ffffff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ── Building labels ── */
+.cj-name-sub { color: #94a3b8; font-weight: 400; }
+.dark .cj-name-sub { color: #71717a; }
+.cj-vit .cj-name.is-hover { color: #334155; }
+.dark .cj-vit .cj-name.is-hover { color: #e4e4e7; }
+
+/* ── Tracker under the stations ── */
+.cj-cap {
+  position: absolute;
+  z-index: 11;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 3px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition:
+    opacity 0.6s ease 1.2s,
+    color 0.35s,
+    background-color 0.35s,
+    border-color 0.35s,
+    box-shadow 0.35s,
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.is-drawn .cj-cap { opacity: 1; }
+.cj-cap-ico {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  background: var(--cj-chip);
+  color: #94a3b8;
+  transition: background-color 0.35s, color 0.35s;
+}
+.cj-cap svg { width: 10px; height: 10px; }
+.cj-cap svg path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.dark .cj-cap { color: #71717a; }
+
+.cj-cap.is-done { color: #64748b; }
+.dark .cj-cap.is-done { color: #a1a1aa; }
+.cj-cap.is-done .cj-cap-ico { background: var(--accent-soft-strong); color: var(--accent-text); }
+.cj-cap.is-next { color: var(--accent-text); }
+.cj-cap.is-next .cj-cap-ico { background: var(--accent-soft); color: var(--accent-text); }
+.cj-cap.is-here {
+  color: var(--accent-text);
+  font-weight: 600;
+  background: #ffffff;
+  border-color: var(--accent-soft-strong);
+  box-shadow: 0 8px 18px -10px var(--accent-ring);
+  transform: translate(-50%, 8px) scale(1.05);
+}
+.dark .cj-cap.is-here { background: #1f2226; }
+.cj-cap.is-here .cj-cap-ico { background: var(--accent); color: #ffffff; }
+.cj-cap.is-final { color: #059669; border-color: #d1fae5; box-shadow: 0 8px 18px -10px rgba(16, 185, 129, 0.35); }
+.cj-cap.is-final .cj-cap-ico { background: #10b981; }
+.dark .cj-cap.is-final { color: #34d399; border-color: rgba(52, 211, 153, 0.3); }
+/* Phones: only the current step, the rest would crowd the second row. */
+.cj-vit.is-compact .cj-cap { font-size: 10px; }
+.is-drawn .cj-vit.is-compact .cj-cap:not(.is-here) { opacity: 0; }
+.is-drawn .cj-vit.is-compact .cj-cap { transition-delay: 0s; }
+
+/* ── Courier ── */
+.cj-token-wrap { transform-origin: 50% 100%; will-change: transform, left, top; }
+.cj-courier { display: block; overflow: visible; color: var(--accent); }
+.cj-courier-tyre { fill: var(--cj-fill); stroke: var(--cj-tyre); stroke-width: 1.9; }
+.cj-spokes { transform-box: fill-box; transform-origin: center; }
+.cj-spokes path { fill: none; stroke: var(--cj-tyre); stroke-width: 0.8; stroke-linecap: round; opacity: 0.5; }
+.cj-courier-hub { fill: currentColor; }
+.cj-courier-crank { fill: none; stroke: currentColor; stroke-width: 1.2; }
+.cj-courier-frame,
+.cj-courier-rider { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cj-courier-seat { fill: none; stroke: var(--cj-tyre); stroke-width: 2; stroke-linecap: round; }
+.cj-courier-head { fill: var(--cj-head); }
+.cj-courier-helmet { fill: currentColor; }
+.cj-courier-parcel { fill: var(--cj-parcel); stroke: var(--cj-parcel-ink); stroke-width: 1.2; }
+.cj-courier-tape { stroke: var(--cj-parcel-ink); stroke-width: 1.4; }
+.cj-courier-sticker { fill: currentColor; opacity: 0.5; }
+.cj-courier-shadow { fill: #0f172a; opacity: 0.08; }
+.dark .cj-courier-shadow { fill: #000000; opacity: 0.35; }
+.cj-speed { opacity: 0; transition: opacity 0.25s ease; }
+.cj-speed path { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-dasharray: 3 3; }
+.cj-token-wrap.is-moving .cj-speed { opacity: 0.4; }
+.cj-token-wrap.is-moving .cj-speed path { animation: cj-dash 0.4s linear infinite; }
+.cj-token-wrap.is-moving .cj-spokes { animation: cj-spin 0.45s linear infinite; }
+.cj-token-wrap.is-moving .cj-courier-body { animation: cj-bob 0.45s ease-in-out infinite alternate; }
+@keyframes cj-dash { to { stroke-dashoffset: -12; } }
+@keyframes cj-spin { to { transform: rotate(360deg); } }
+@keyframes cj-bob { to { transform: translateY(0.7px); } }
+
+/* Pause ambient motion off screen; none at all for reduced motion. */
+.is-paused .cj-vit * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  .cj-vit *,
+  .cj-vit .cj-cap,
+  .cj-vit .cj-lift,
+  .cj-vit .cj-station { animation: none !important; transition: none !important; }
+}

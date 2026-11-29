@@ -29,7 +29,8 @@ import {
 } from "lucide-react";
 import CategoryIcon from "../CategoryIcon.jsx";
 import { LOGO_PATHS, LOGO_VIEWBOX } from "../../../../components/ui/BrandLoader.jsx";
-import { Badge, Shield } from "./Art3D.jsx";
+import { Badge } from "./Art3D.jsx";
+import RentSoonCard from "./RentSoonCard.jsx";
 import "./PromoBento.css";
 
 // Feature bento under the "Sell Faster on Unideals" banner. Geometry follows
@@ -352,16 +353,8 @@ export default function PromoBento() {
             </div>
           </article>
 
-          {/* ── Trusted community ── */}
-          <article className="pb-card pb-d pb-grain">
-            <div className="pb-inner">
-              <h2 className="pb-title">Trusted Campus Community</h2>
-              <p className="pb-sub">
-                Verified students only, and every listing gets a spam check. Zero sus sellers in your feed.
-              </p>
-              <Shield className="pb-shield" />
-            </div>
-          </article>
+          {/* ── Rentals: coming after launch ── */}
+          <RentSoonCard />
         </div>
       </div>
     </section>

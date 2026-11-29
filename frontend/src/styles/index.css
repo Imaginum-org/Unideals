@@ -986,6 +986,7 @@ html[data-chat-thread] .tabbar-spacer {
   mask-image: radial-gradient(ellipse 75% 70% at 50% 40%, #000 25%, transparent 80%);
 }
 :is(.dark) .cj-grid { background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.07) 1px, transparent 0); }
+
 @media (prefers-reduced-motion: reduce) {
   .cj-pulse { display: none; }
   .cj-stop-num { transition: none; }

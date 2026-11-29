@@ -1,0 +1,189 @@
+/*
+ * RentSoonCard — "Rentals coming soon" bento card. Lives on the PromoBento
+ * 255 × 275 design-unit canvas; every length is in --u (see PromoBento.css).
+ */
+
+/* ── Shared type ── */
+.rs .rs-eyebrow {
+  position: absolute;
+  z-index: 3;
+  left: calc(16 * var(--u));
+  top: calc(15 * var(--u));
+  display: inline-flex;
+  align-items: center;
+  gap: calc(3.5 * var(--u));
+  height: calc(14 * var(--u));
+  padding: 0 calc(7 * var(--u));
+  border-radius: 999px;
+  font-size: calc(6.4 * var(--u));
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.rs .rs-eyebrow svg { width: calc(7 * var(--u)); height: calc(7 * var(--u)); }
+.rs .rs-title { top: calc(35 * var(--u)); }
+.rs .rs-sub {
+  top: calc(60 * var(--u));
+  max-width: calc(215 * var(--u));
+  line-height: calc(11.7 * var(--u));
+}
+
+/* ═════════ Art: fanned stack of rental listings ═════════ */
+.rs-stack {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: calc(104 * var(--u));
+  width: calc(148 * var(--u));
+  height: calc(200 * var(--u));
+  transform: translateX(-50%);
+}
+.rs-ghost {
+  position: absolute;
+  top: calc(16 * var(--u));
+  width: calc(112 * var(--u));
+  height: calc(150 * var(--u));
+  padding: calc(6 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(56, 56, 236, 0.05),
+    0 calc(10 * var(--u)) calc(24 * var(--u)) calc(-12 * var(--u)) rgba(30, 27, 120, 0.35);
+}
+.rs-ghost--l { left: calc(-52 * var(--u)); transform: rotate(-11deg); }
+.rs-ghost--r { right: calc(-52 * var(--u)); transform: rotate(11deg); }
+.rs-ghost-img {
+  display: grid;
+  align-items: center;
+  height: calc(66 * var(--u));
+  border-radius: calc(8 * var(--u));
+  background: #eef0f4;
+}
+.rs-ghost--l .rs-ghost-img { justify-items: start; padding-left: calc(10 * var(--u)); }
+.rs-ghost--r .rs-ghost-img { justify-items: end; padding-right: calc(10 * var(--u)); }
+.rs-ghost-img svg { width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
+.rs-ghost i {
+  display: block;
+  width: 40%;
+  height: calc(5 * var(--u));
+  margin-top: calc(7 * var(--u));
+  border-radius: 999px;
+  background: #eceef3;
+}
+.rs-ghost i:last-child { width: 28%; }
+.rs-ghost--r i { margin-left: auto; }
+/* Soft category tints: sky behind the racket, mint behind the tent. */
+.rs-ghost--l { background: #e3f1ff; }
+.rs-ghost--r { background: #e2f7e8; }
+.rs-ghost--l .rs-ghost-img,
+.rs-ghost--r .rs-ghost-img { background: #ffffff; }
+.rs-ghost--l i { background: #c9e2fb; }
+.rs-ghost--r i { background: #c5ebd0; }
+
+.rs-listing {
+  position: absolute;
+  inset: 0 0 auto 0;
+  padding: calc(7 * var(--u));
+  border-radius: calc(13 * var(--u));
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow:
+    0 0 0 1px rgba(56, 56, 236, 0.06),
+    0 calc(16 * var(--u)) calc(30 * var(--u)) calc(-12 * var(--u)) rgba(30, 27, 120, 0.45);
+}
+.rs-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: calc(80 * var(--u));
+  border-radius: calc(9 * var(--u));
+  background: linear-gradient(160deg, #f3f2ff, #e6e9f5);
+}
+.rs-photo svg { width: calc(56 * var(--u)); height: calc(56 * var(--u)); }
+.rs-forrent {
+  position: absolute;
+  left: calc(6 * var(--u));
+  top: calc(6 * var(--u));
+  padding: calc(2 * var(--u)) calc(6 * var(--u));
+  border-radius: 999px;
+  background: #3838ec;
+  color: #fff;
+  font-size: calc(5.6 * var(--u));
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.rs-l-title {
+  margin: calc(7 * var(--u)) 0 0;
+  font-size: calc(8.4 * var(--u));
+  font-weight: 600;
+  line-height: 1.2;
+}
+.rs-l-price {
+  display: flex;
+  align-items: baseline;
+  gap: calc(2 * var(--u));
+  margin-top: calc(3 * var(--u));
+}
+.rs-l-price b { font-size: calc(11.5 * var(--u)); font-weight: 700; color: #3838ec; }
+.rs-l-price span { font-size: calc(7 * var(--u)); color: #64748b; }
+.rs-l-price em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: calc(6.2 * var(--u));
+  color: #64748b;
+}
+.rs-l-dates {
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--u));
+  margin-top: calc(7 * var(--u));
+  height: calc(20 * var(--u));
+  padding: 0 calc(7 * var(--u));
+  border-radius: calc(6 * var(--u));
+  background: #f1f1fe;
+  color: #1e1b6e;
+  font-size: calc(6.6 * var(--u));
+  font-weight: 600;
+}
+.rs-l-dates svg { width: calc(8 * var(--u)); height: calc(8 * var(--u)); color: #3838ec; }
+.rs-l-dates span {
+  margin-left: auto;
+  padding: calc(1.5 * var(--u)) calc(5 * var(--u));
+  border-radius: 999px;
+  background: #3838ec;
+  color: #fff;
+  font-size: calc(5.8 * var(--u));
+}
+
+/* ═════════ Theme: brand-blue glow on top, lavender floor below (matches the bento) ═════════ */
+.pb-d.rs {
+  background:
+    radial-gradient(78% 50% at 50% -3%, #3c39ea 0%, #3c39ea 58%, rgba(60, 57, 234, 0.62) 74%, rgba(110, 106, 246, 0.16) 88%, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(150% 50% at 50% 120%, rgba(108, 98, 239, 0.32) 0%, rgba(129, 120, 243, 0.22) 25%, rgba(167, 160, 248, 0.12) 45%, rgba(211, 207, 252, 0.05) 62%, rgba(255, 255, 255, 0) 80%),
+    #ffffff;
+}
+.rs .rs-title { color: #ffffff; }
+.rs .rs-sub { color: rgba(255, 255, 255, 0.86); }
+.rs .rs-eyebrow {
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+.rs .rs-eyebrow svg { color: #fde68a; }
+
+/* Dark mode: same glows over the dark surface; the main listing stays bright. */
+.dark .pb-d.rs {
+  background:
+    radial-gradient(78% 50% at 50% -3%, #3c39ea 0%, #3c39ea 58%, rgba(60, 57, 234, 0.55) 74%, rgba(60, 57, 234, 0.12) 88%, rgba(26, 29, 32, 0) 100%),
+    radial-gradient(130% 50% at 50% 118%, rgba(91, 82, 230, 0.4) 0%, rgba(75, 68, 196, 0.26) 24%, rgba(44, 42, 99, 0.14) 48%, rgba(26, 29, 32, 0) 78%),
+    #1a1d20;
+}
+.dark .rs-ghost { box-shadow: 0 calc(10 * var(--u)) calc(24 * var(--u)) calc(-12 * var(--u)) rgba(0, 0, 0, 0.5); }
+.dark .rs-ghost--l { background: #1f3147; }
+.dark .rs-ghost--r { background: #1d3a2b; }
+.dark .rs-ghost--l .rs-ghost-img,
+.dark .rs-ghost--r .rs-ghost-img { background: rgba(255, 255, 255, 0.08); }
+.dark .rs-ghost--l i { background: #2e4a68; }
+.dark .rs-ghost--r i { background: #2b5540; }
+.dark .rs-listing { box-shadow: 0 calc(16 * var(--u)) calc(30 * var(--u)) calc(-12 * var(--u)) rgba(0, 0, 0, 0.6); }

@@ -980,35 +980,7 @@
   .pb-badge--green { left: calc(362 * var(--u)); top: calc(138 * var(--u)); width: calc(236 * var(--u)); }
 }
 
-/* ═══════════════ Card D — Trusted community ═══════════════ */
-.pb-d {
-  background:
-    radial-gradient(76% 56% at 50% -2%, #3c39ea 0%, #3c39ea 52%, rgba(60, 57, 234, 0.62) 70%, rgba(110, 106, 246, 0.18) 86%, rgba(255, 255, 255, 0) 100%),
-    radial-gradient(48% 30% at 50% 50%, rgba(160, 156, 255, 0.22) 0%, rgba(255, 255, 255, 0) 100%),
-    #ffffff;
-}
-:is(.dark) .pb-d {
-  background:
-    radial-gradient(76% 56% at 50% -2%, #3c39ea 0%, #3c39ea 52%, rgba(60, 57, 234, 0.55) 70%, rgba(60, 57, 234, 0.12) 86%, rgba(26, 29, 32, 0) 100%),
-    #1a1d20;
-}
-.pb-d .pb-title { color: #ffffff; top: calc(15.5 * var(--u)); }
-.pb-d .pb-sub {
-  top: calc(44.5 * var(--u));
-  max-width: calc(192 * var(--u));
-  color: rgba(255, 255, 255, 0.86);
-  line-height: calc(11.7 * var(--u));
-}
-.pb-shield {
-  position: absolute;
-  z-index: 2;
-  left: calc(40 * var(--u));
-  top: calc(104 * var(--u));
-  width: calc(198 * var(--u));
-  overflow: visible;
-  transform: perspective(calc(520 * var(--u))) rotateY(-24deg) rotateZ(-8deg);
-  pointer-events: none;
-}
+/* Card D (Rentals coming soon) is styled in RentSoonCard.css. */
 
 @media (prefers-reduced-motion: no-preference) {
   .pb-card { transition: transform 220ms ease, box-shadow 220ms ease; }
