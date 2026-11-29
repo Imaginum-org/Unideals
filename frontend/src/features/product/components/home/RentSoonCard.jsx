@@ -30,24 +30,23 @@ function ToolkitIcon() {
   );
 }
 
-function TentIcon() {
+function ShoeIcon() {
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-      <path d="M24 9l-3-4M24 9l3-4" stroke="#8A5A2B" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M24 9L7 38h17z" fill="#F5A623" />
-      <path d="M24 9l17 29H24z" fill="#E58A12" />
-      <path d="M24 20l-6.5 18h13z" fill="#7A3E0F" />
-      <path d="M24 20l6.5 18H26.4z" fill="#F8C46A" />
-      <rect x="4" y="37.6" width="40" height="2.6" rx="1.3" fill="#2FA35E" />
+      {/* Upper */}
+      <path d="M6 31c0-6 2-12 6-13h6c1 3 3 5 7 6l9 2c5 1 8 3 8 7v1H6z" fill="#F2545B" />
+      <path d="M6 31c0-6 2-12 6-13h2v16H6z" fill="#D8434A" />
+      <path d="M34 26c5 1 8 3 8 7v1h-9c0-3 0-6 1-8z" fill="#FF7A80" />
+      {/* Laces + side stripe */}
+      <path d="M19.6 21.8l3 1.4M22.8 23l3 1.1M26 23.9l3 .9" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M14.5 29.5c5-1.4 11-1.4 16.5.4" fill="none" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" />
+      {/* Sole */}
+      <rect x="5" y="33" width="38" height="5.2" rx="2.6" fill="#E3E8EF" />
+      <rect x="5" y="35.8" width="38" height="2.4" rx="1.2" fill="#C3CBD6" />
     </svg>
   );
 }
 
-/*
- * "Rentals — coming soon" teaser card (bento card D on the home page).
- * Brand-blue glow on top, lavender floor below, with a fanned stack of rental listings.
- * Same 255 × 275 design-unit canvas as the rest of PromoBento (--u).
- */
 export default function RentSoonCard() {
   return (
     <article className="pb-card pb-d pb-grain rs">
@@ -57,20 +56,20 @@ export default function RentSoonCard() {
         </span>
         <h2 className="pb-title rs-title">Need it once? Rent it.</h2>
         <p className="pb-sub rs-sub">
-          A toolkit for move-in day, a racket for tonight. Rent from students on your campus, by the day.
+          A racket for tonight, a toolkit for move-in day. Rent from students on your campus, by the day.
         </p>
 
         <div className="rs-stack" aria-hidden="true">
           <div className="rs-ghost rs-ghost--l">
             <span className="rs-ghost-img">
-              <CategoryIcon value="sports" />
+              <ShoeIcon />
             </span>
             <i />
             <i />
           </div>
           <div className="rs-ghost rs-ghost--r">
             <span className="rs-ghost-img">
-              <TentIcon />
+              <ToolkitIcon />
             </span>
             <i />
             <i />
@@ -78,18 +77,18 @@ export default function RentSoonCard() {
           <div className="rs-listing">
             <div className="rs-photo">
               <span className="rs-forrent">For rent</span>
-              <ToolkitIcon />
+              <CategoryIcon value="sports" />
             </div>
-            <p className="rs-l-title">Screwdriver & wrench kit</p>
+            <p className="rs-l-title">Yonex badminton racket</p>
             <div className="rs-l-price">
-              <b>₹40</b>
+              <b>₹30</b>
               <span>/day</span>
-              <em>₹300 deposit</em>
+              <em>₹500 deposit</em>
             </div>
             <div className="rs-l-dates">
               <CalendarDays />
-              Thu 12 → Sat 14
-              <span>3 days</span>
+              Fri 13 → Sat 14
+              <span>2 days</span>
             </div>
           </div>
         </div>

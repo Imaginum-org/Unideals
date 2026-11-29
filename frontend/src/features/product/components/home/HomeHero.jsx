@@ -1,16 +1,15 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { FaPlus } from "react-icons/fa6";
-import { ArrowRight, BadgeCheck, Bike, GraduationCap, Laptop, ShieldCheck, Wallet } from "lucide-react";
+import { ArrowRight, BadgeCheck, ShieldCheck, Wallet } from "lucide-react";
+import HeroArt from "./HeroArt.jsx";
 
 /*
  * Home hero: brand banner (follows --accent, pink in Girl Mode) with large
  * soft curved light shapes. Left: headline, CTAs and trust points. Right
- * (lg+): a frosted-glass shopping bag with the Unideals "U", an orbit ring
- * around it and floating glass tiles for what students trade (books/degree,
- * cycles, laptops). All vector + CSS (no rasters), so it stays sharp at any
- * size and re-tints with the accent. Gentle float; static for reduced motion.
- * Buttons share the navbar Sell button's exact shape, size, type and hover.
+ * (lg+): HeroArt.jsx, a hand-made, campus-specific scene (vector + CSS, no
+ * rasters). Buttons share the navbar Sell button's exact shape, size, type
+ * and hover.
  */
 
 const EASE = [0.22, 1, 0.36, 1];
@@ -24,134 +23,6 @@ const rise = (reduce, delay = 0) => ({
 // Navbar Sell button geometry (components/layout/Header.jsx), shared by both CTAs.
 const SELL_SHAPE =
   "flex shrink-0 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200 hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--accent)] md:px-4 md:text-base lg:px-5";
-
-/* Gentle idle float (skipped for reduced motion). */
-const floatY = (reduce, amp, duration, delay = 0) =>
-  reduce ? {} : { animate: { y: [0, -amp, 0] }, transition: { duration, repeat: Infinity, ease: "easeInOut", delay } };
-
-/* Frosted-glass tile with a white line icon. */
-function GlassTile({ icon: Icon, size, rotate, className, reduceMotion, enterDelay, floatAmp, floatDur }) {
-  return (
-    <motion.div
-      className={`absolute ${className}`}
-      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.85, y: 12 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      transition={{ duration: 0.7, ease: EASE, delay: enterDelay }}
-    >
-      <motion.div {...floatY(reduceMotion, floatAmp, floatDur, enterDelay + 0.6)}>
-        <div
-          className="grid place-items-center rounded-[22%] border border-white/45 bg-gradient-to-br from-white/35 via-white/15 to-white/5 shadow-[0_18px_40px_-14px_rgba(15,10,80,0.55),inset_0_1px_0_rgba(255,255,255,0.6),inset_0_-10px_18px_-10px_rgba(255,255,255,0.35)] backdrop-blur-md"
-          style={{ width: size, height: size, transform: `rotate(${rotate}deg)` }}
-        >
-          <Icon className="h-[46%] w-[46%] text-white drop-shadow-[0_2px_4px_rgba(20,10,90,0.35)]" strokeWidth={1.8} />
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-/* The glass bag: back wall, handle, front face with the "U", side depth. */
-function GlassBag() {
-  return (
-    <svg viewBox="0 0 300 320" className="h-full w-full overflow-visible" aria-hidden="true">
-      <defs>
-        <linearGradient id="hb-front" x1="0.1" y1="0" x2="0.9" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.7" />
-          <stop offset="0.55" stopColor="#fff" stopOpacity="0.42" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0.28" />
-        </linearGradient>
-        <linearGradient id="hb-side" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.3" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0.1" />
-        </linearGradient>
-        <linearGradient id="hb-handle" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.75" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0.35" />
-        </linearGradient>
-        <linearGradient id="hb-gloss" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-        <radialGradient id="hb-shadow" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#140a55" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#140a55" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      {/* Contact shadow */}
-      <ellipse cx="150" cy="306" rx="128" ry="14" fill="url(#hb-shadow)" />
-
-      <g transform="rotate(-7 150 200)">
-        {/* Top opening (back rim seen behind the front edge) */}
-        <path d="M62 122 L80 112 H250 L232 122 Z" fill="#fff" fillOpacity="0.22" stroke="#fff" strokeOpacity="0.45" strokeWidth="1.2" strokeLinejoin="round" />
-        {/* Handle: thick glass loop with an inner core */}
-        <path d="M104 122 C 104 36, 200 36, 200 122" fill="none" stroke="url(#hb-handle)" strokeWidth="24" strokeLinecap="round" />
-        <path d="M104 122 C 104 36, 200 36, 200 122" fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="8" strokeLinecap="round" />
-        {/* Side depth (right) */}
-        <path d="M232 122 L250 112 Q262 112 264 126 L277 258 Q279 282 256 290 L238 296 Q259 293 260 270 L247 136 Q246 122 232 122 Z" fill="url(#hb-side)" stroke="#fff" strokeOpacity="0.35" strokeWidth="1.2" strokeLinejoin="round" />
-        {/* Front face */}
-        <path
-          d="M62 122 H232 Q246 122 247 136 L260 270 Q262 296 236 296 H54 Q28 296 30 270 L46 136 Q48 122 62 122 Z"
-          fill="url(#hb-front)"
-          stroke="#fff"
-          strokeOpacity="0.7"
-          strokeWidth="1.6"
-        />
-        {/* Rim highlight + left gloss */}
-        <path d="M62 123.5 H232" stroke="#fff" strokeOpacity="0.85" strokeWidth="2" strokeLinecap="round" />
-        <path d="M50 140 Q48 200 40 268 Q38 284 56 288 L70 288 Q60 220 66 140 Z" fill="url(#hb-gloss)" />
-        {/* The "U" mark */}
-        <path d="M118 186 V211 Q118 240 145 240 Q172 240 172 211 V186" fill="none" stroke="#fff" strokeWidth="15" strokeLinecap="round" />
-      </g>
-    </svg>
-  );
-}
-
-function HeroArt({ reduceMotion }) {
-  return (
-    <div aria-hidden="true" className="pointer-events-none relative mx-auto -my-4 hidden h-[400px] w-full max-w-[540px] origin-center scale-[0.92] lg:block">
-      {/* Orbit: back half behind the bag */}
-      <svg viewBox="0 0 540 400" className="absolute inset-0 h-full w-full overflow-visible">
-        <ellipse cx="290" cy="205" rx="250" ry="66" transform="rotate(-14 290 205)" fill="none" stroke="#fff" strokeOpacity="0.28" strokeWidth="3" />
-      </svg>
-
-      {/* Bag */}
-      <motion.div
-        className="absolute left-[150px] top-[28px] h-[330px] w-[300px]"
-        initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.96 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.8, ease: EASE, delay: 0.15 }}
-      >
-        <motion.div className="h-full w-full drop-shadow-[0_30px_40px_rgba(20,10,90,0.35)]" {...floatY(reduceMotion, 6, 6, 1)}>
-          <GlassBag />
-        </motion.div>
-      </motion.div>
-
-      {/* Orbit: front arc, over the bag */}
-      <svg viewBox="0 0 540 400" className="absolute inset-0 h-full w-full overflow-visible">
-        <path
-          d="M40 205 A250 66 0 0 0 540 205"
-          transform="rotate(-14 290 205)"
-          fill="none"
-          stroke="#fff"
-          strokeOpacity="0.5"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-        {/* Sparkle */}
-        <g stroke="#fff" strokeOpacity="0.85" strokeWidth="3.5" strokeLinecap="round">
-          <path d="M436 6 L432 26" />
-          <path d="M456 14 L444 32" />
-          <path d="M470 34 L452 40" />
-        </g>
-      </svg>
-
-      <GlassTile icon={GraduationCap} size={92} rotate={-8} className="left-[70px] top-[18px]" reduceMotion={reduceMotion} enterDelay={0.35} floatAmp={8} floatDur={5.5} />
-      <GlassTile icon={Bike} size={96} rotate={7} className="left-[54px] top-[222px]" reduceMotion={reduceMotion} enterDelay={0.5} floatAmp={7} floatDur={6.5} />
-      <GlassTile icon={Laptop} size={90} rotate={8} className="right-[-6px] top-[140px]" reduceMotion={reduceMotion} enterDelay={0.65} floatAmp={9} floatDur={6} />
-    </div>
-  );
-}
 
 export default function HomeHero({ reduceMotion }) {
   return (
