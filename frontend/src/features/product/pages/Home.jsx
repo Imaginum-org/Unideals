@@ -7,7 +7,6 @@ import { readSnapshot, writeSnapshot } from "../../../services/snapshotCache.js"
 import { IoIosArrowForward } from "react-icons/io";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Timer } from "lucide-react";
 import { toast } from "../../../components/ui/toast.js";
 // Celebration (and its canvas-confetti dep) loads only when shown.
 // Below-the-fold feature bento: split out of the initial Home chunk.
@@ -25,6 +24,7 @@ import { useCampus } from "../../../context/CampusContext.jsx";
 import { useGirlsMode } from "../../../context/GirlsModeContext.jsx";
 import GirlsEntryPill from "../../../components/ui/GirlsEntryPill.jsx";
 import HomeHero from "../components/home/HomeHero.jsx";
+import DealsHeading from "../components/home/DealsHeading.jsx";
 import CampusJourney from "../components/home/CampusJourney.jsx";
 import { CampusEmptyState } from "../../../components/ui/EmptyStates.jsx";
 import BrandLoader from "../../../components/ui/BrandLoader.jsx";
@@ -617,30 +617,7 @@ const Home = () => {
             {/* Highlight lives in the heading (time-sensitive marker), not a
                 tinted box around the cards. */}
             <div className="flex items-end justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-500 text-white shadow-[0_6px_14px_-6px_rgba(245,158,11,0.7)] md:h-10 md:w-10"
-                >
-                  <Timer className="h-[18px] w-[18px] md:h-5 md:w-5" strokeWidth={2.4} />
-                </span>
-                <div className="min-w-0">
-                  <h2
-                    id="deals-heading"
-                    className="whitespace-nowrap font-figtree text-lg font-semibold tracking-tight text-slate-900 md:text-2xl dark:text-white"
-                  >
-                    Limited time deals
-                  </h2>
-                  <p className="mt-0.5 truncate font-figtree text-[13px] text-slate-500 md:text-sm dark:text-zinc-400">
-                    <span className="font-medium text-slate-700 dark:text-zinc-300">
-                      {boostedProducts.length} {boostedProducts.length === 1 ? "deal" : "deals"}
-                    </span>
-                    <span aria-hidden="true"> · </span>
-                    <span className="sm:hidden">ending soon</span>
-                    <span className="hidden sm:inline">boosted by sellers on your campus, gone when the timer runs out</span>
-                  </p>
-                </div>
-              </div>
+              <DealsHeading count={boostedProducts.length} />
               <Link
                 to={audienceTab === "girls" ? "/deals?tab=girls" : "/deals"}
                 className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 font-figtree text-[13px] font-semibold text-slate-800 transition-colors hover:border-[var(--accent-ring)] hover:text-[var(--accent-text)] dark:border-neutral-700 dark:bg-[#1A1D20] dark:text-zinc-100"

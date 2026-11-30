@@ -1,0 +1,167 @@
+/* "Limited time deals" heading marks (DealsHeading.jsx). */
+.dh {
+  --dh-ink: #1e293b;
+  --dh-sand: var(--accent);
+  --dh-twine: #bba57d;
+}
+.dark .dh {
+  --dh-ink: #d4d4d8;
+  --dh-sand: var(--accent-text);
+  --dh-twine: #9c8a66;
+}
+
+/* ── Hourglass ───────────────────────────────────────────────────────── */
+.dh-hg {
+  flex: none;
+  width: 25px;
+  height: 36px;
+  overflow: visible;
+}
+@media (min-width: 768px) {
+  .dh-hg { width: 28px; height: 40px; }
+}
+.dh-hg-glass {
+  fill: var(--accent-soft);
+  stroke: var(--dh-ink);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.dh-hg-post {
+  fill: none;
+  stroke: var(--dh-ink);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.dh-hg-cap { fill: var(--dh-ink); }
+.dh-hg-sand { fill: var(--dh-sand); }
+.dh-hg-stream {
+  fill: none;
+  stroke: var(--dh-sand);
+  stroke-width: 0.75;
+  stroke-dasharray: 1 1.1;
+}
+/* Still frame (reduced motion): partway through a run. */
+.dh-hg-top { clip-path: inset(56% 0 0 0); }
+.dh-hg-bot { clip-path: inset(86% 0 0 0); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dh-hg { animation: dh-flip 8s infinite; }
+  .dh-hg-top { animation: dh-top 8s infinite; }
+  .dh-hg-bot { animation: dh-bot 8s infinite; }
+  .dh-hg-stream { animation: dh-grains 0.35s linear infinite, dh-stream 8s infinite; }
+}
+/* One loop: the sand drops into the neck, runs through, then the glass turns
+   over. Turned over, the filled bottom bulb is the mirror of frame 0 (sand
+   against the cap), so the jump back to 0deg is invisible. */
+@keyframes dh-top {
+  0% { clip-path: inset(0 0 74% 0); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  6% { clip-path: inset(35% 0 0 0); animation-timing-function: cubic-bezier(0.3, 0, 0.8, 0.6); }
+  79%, 100% { clip-path: inset(100% 0 0 0); }
+}
+@keyframes dh-bot {
+  0%, 7% { clip-path: inset(100% 0 0 0); }
+  81%, 100% { clip-path: inset(74% 0 0 0); }
+}
+@keyframes dh-stream {
+  0%, 5.5% { opacity: 0; }
+  6.5%, 79.5% { opacity: 1; }
+  80.5%, 100% { opacity: 0; }
+}
+@keyframes dh-grains {
+  to { stroke-dashoffset: -4.2; }
+}
+@keyframes dh-flip {
+  0%, 84% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  96%, 100% { transform: rotate(180deg); }
+}
+
+/* ── Paper tag ───────────────────────────────────────────────────────── */
+.dh-tag {
+  flex: none;
+  width: 44px;
+  height: 36px;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1.2px rgba(15, 23, 42, 0.2));
+}
+@media (min-width: 768px) {
+  .dh-tag { width: 49px; height: 40px; }
+}
+.dh-tag-paper {
+  fill: #fffdf8;
+  stroke: #d8cfb9;
+  stroke-width: 0.75;
+  stroke-linejoin: round;
+}
+.dark .dh-tag-paper { fill: #f5f2eb; stroke: none; }
+.dh-tag-ring {
+  fill: none;
+  stroke: #e6dfcd;
+  stroke-width: 1.1;
+}
+.dh-tag-string {
+  fill: none;
+  stroke: var(--dh-twine);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+.dh-tag-knot { fill: var(--dh-twine); }
+.dh-tag-txt {
+  font-family: Caveat, "Segoe Print", cursive;
+  font-size: 12.5px;
+  font-weight: 700;
+  fill: var(--accent);
+}
+.dh-tag-swing {
+  transform-box: view-box;
+  transform-origin: 4.6px 2.4px;
+  transform: rotate(-2deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dh-tag-swing { animation: dh-sway 3.8s ease-in-out infinite alternate; }
+}
+@keyframes dh-sway {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(3deg); }
+}
+
+/* ── Live pill ───────────────────────────────────────────────────────── */
+.dh-live {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-soft-strong);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dh-live i {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.dark .dh-live i { background: var(--accent-text); }
+.dh-live i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dh-live i::after { animation: dh-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite; }
+}
+@keyframes dh-ping {
+  0% { transform: scale(1); opacity: 0.55; }
+  70%, 100% { transform: scale(2.8); opacity: 0; }
+}

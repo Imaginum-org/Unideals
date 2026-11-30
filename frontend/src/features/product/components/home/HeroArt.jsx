@@ -116,7 +116,7 @@ const TABS = ["", "torn", "", "loose", "torn", "", ""];
 const PINGS = [
   { who: "Kamal", text: "Is the cycle still available? I can meet at SJT after 4." },
   { who: "Sarthak", text: "Still there? I can do ₹2,800 cash today." },
-  { who: "Anurag", text: "I'm in M Block too. Can I take it for a ride tonight?" },
+  { who: "Anurag", text: "I'm in M Block too. Can I see it tonight?" },
 ];
 
 function Notification({ reduceMotion }) {
