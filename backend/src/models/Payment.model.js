@@ -36,6 +36,24 @@ const paymentSchema = new Schema(
       required: true,
       min: 1,
     },
+    // Plan upgrades (e.g. Pro -> Pro+): what the buyer already paid for the
+    // plan being replaced, credited against this order (paise), and the
+    // payment that bought it. amount + upgrade_credit = the plan's price for
+    // this buyer. Zero/null for first purchases and boost add-ons.
+    upgrade_credit: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    upgrade_from_tier: {
+      type: String,
+      default: null,
+    },
+    upgrade_from_payment_id: {
+      type: Schema.Types.ObjectId,
+      ref: "Payment",
+      default: null,
+    },
     currency: {
       type: String,
       required: true,

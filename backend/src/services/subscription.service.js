@@ -3,7 +3,7 @@ import Subscription from "../models/Subscription.model.js";
 import Payment from "../models/Payment.model.js";
 import User from "../models/User.model.js";
 import Product from "../models/Product.model.js";
-import { SUBSCRIPTION_STATUS, USER_TIER } from "../config/constants.js";
+import { PAYMENT_STATUS, SUBSCRIPTION_STATUS, USER_TIER } from "../config/constants.js";
 import {
   ACTIVE_SUBSCRIPTION_TYPE,
   getSubscriptionPlan,
@@ -11,6 +11,7 @@ import {
   getWishlistLimit,
   getMonthlyBoostCredits,
   isLifetimePlan,
+  isPaidPlan,
 } from "../config/subscriptionPlans.js";
 import { getBoostSummary } from "./boost.service.js";
 
@@ -67,7 +68,7 @@ export const getMySubscription = async (user) => {
     .lean();
 
   const payments = await Payment.find({ user_id: user._id })
-    .select("plan amount currency receipt status razorpay_order_id razorpay_payment_id createdAt verified_at")
+    .select("plan amount upgrade_credit upgrade_from_tier currency receipt status razorpay_order_id razorpay_payment_id createdAt verified_at")
     .sort({ createdAt: -1 })
     .limit(10)
     .lean();
@@ -169,6 +170,53 @@ export const isSubscriptionActive = (subscription) =>
   subscription?.status === SUBSCRIPTION_STATUS.ACTIVE &&
   (subscription.is_lifetime || !subscription.expires_at || subscription.expires_at > new Date());
 
+const NO_UPGRADE_CREDIT = Object.freeze({ creditInPaise: 0, fromTier: null, fromPaymentId: null });
+
+/**
+ * Upgrade credit: what the buyer already paid for the tier they hold now
+ * (paise). It is taken off the price of a higher tier, so moving from Pro
+ * (₹99) to Pro+ (₹199) costs the ₹100 difference, never ₹99 + ₹199.
+ *
+ * Only a VERIFIED payment that still powers the active subscription counts.
+ * Staff perks and gamification rewards were never paid for, so they carry no
+ * credit. Time-limited (semester) plans credit only their unused share.
+ */
+export const getUpgradeCredit = async (user, now = new Date()) => {
+  const tier = user?.subscription;
+  if (!user?._id || !isPaidPlan(tier)) return NO_UPGRADE_CREDIT;
+
+  const sub = await Subscription.findOne({ user_id: user._id })
+    .select("tier status is_lifetime started_at expires_at last_payment_id")
+    .lean();
+  if (!sub?.last_payment_id || sub.tier !== tier || !isSubscriptionActive(sub)) {
+    return NO_UPGRADE_CREDIT;
+  }
+
+  const paid = await Payment.findOne({
+    _id: sub.last_payment_id,
+    user_id: user._id,
+    plan: tier,
+    status: PAYMENT_STATUS.VERIFIED,
+  })
+    .select("amount upgrade_credit verified_at")
+    .lean();
+  if (!paid) return NO_UPGRADE_CREDIT;
+
+  // Full value of the current tier: cash paid plus any credit it was itself
+  // bought with (keeps the chain correct if more tiers are ever added).
+  let value = Number(paid.amount || 0) + Number(paid.upgrade_credit || 0);
+  if (!sub.is_lifetime && sub.expires_at) {
+    const start = new Date(sub.started_at || paid.verified_at || now).getTime();
+    const end = new Date(sub.expires_at).getTime();
+    const unused = Math.min(1, Math.max(0, (end - now.getTime()) / Math.max(1, end - start)));
+    // Whole rupees only, rounded down, so prices stay clean.
+    value = Math.floor((value * unused) / 100) * 100;
+  }
+  return value > 0
+    ? { creditInPaise: value, fromTier: tier, fromPaymentId: paid._id }
+    : NO_UPGRADE_CREDIT;
+};
+
 // Downgrade helper for refunds/disputes/chargebacks: buyer back to Free,
 // subscription row cancelled, and every live boost revoked so refunded money
 // buys no further exposure. Best-effort per step, idempotent.
@@ -219,4 +267,67 @@ export const downgradeToFree = async (userId, reason = "downgrade") => {
   }
   console.warn(`[Billing] downgraded user ${userId} to Free (${reason})`);
   return { downgraded: true };
+};
+
+/**
+ * A plan payment was fully refunded or charged back: take back only what
+ * that money bought.
+ *  - An old payment that no longer backs the current tier: no change.
+ *  - The upgrade payment itself (e.g. the ₹100 Pro -> Pro+ top-up): step
+ *    back to the plan it upgraded from, which is still paid for.
+ *  - A payment whose value was credited towards the current tier (e.g. the
+ *    original ₹99 Pro under a Pro+ upgrade): Free, because the credit no
+ *    longer stands.
+ */
+export const revokePlanPayment = async (payment, reason = "refund") => {
+  const [buyer, sub] = await Promise.all([
+    User.findById(payment.user_id).select("subscription").lean(),
+    Subscription.findOne({ user_id: payment.user_id }).select("tier last_payment_id").lean(),
+  ]);
+  if (!buyer) return { action: "none" };
+
+  // Payments behind the tier held now: the one that activated it, then the
+  // one it was credited from, and so on.
+  const chain = [];
+  let cursor = sub?.tier === buyer.subscription ? sub?.last_payment_id : null;
+  while (cursor && chain.length < 5) {
+    const p = await Payment.findById(cursor).select("plan status upgrade_from_payment_id").lean();
+    if (!p) break;
+    chain.push(p);
+    cursor = p.upgrade_from_payment_id;
+  }
+
+  if (!chain.length) {
+    // Tier not linked to a payment (older rows, rewards): previous rule.
+    if (buyer.subscription !== payment.plan) return { action: "none" };
+    await downgradeToFree(payment.user_id, reason);
+    return { action: "downgraded" };
+  }
+
+  const position = chain.findIndex((p) => String(p._id) === String(payment._id));
+  if (position === -1) return { action: "none" };
+
+  const previous = chain[1];
+  if (position === 0 && previous?.status === PAYMENT_STATUS.VERIFIED) {
+    await Subscription.updateOne(
+      { user_id: payment.user_id },
+      {
+        $set: {
+          tier: previous.plan,
+          status: SUBSCRIPTION_STATUS.ACTIVE,
+          last_payment_id: previous._id,
+          cancelled_at: null,
+        },
+      },
+    );
+    await User.updateOne(
+      { _id: payment.user_id, role: { $ne: "admin" } },
+      { $set: { subscription: previous.plan } },
+    );
+    console.warn(`[Billing] reverted user ${payment.user_id} to ${previous.plan} (${reason})`);
+    return { action: "reverted", tier: previous.plan };
+  }
+
+  await downgradeToFree(payment.user_id, reason);
+  return { action: "downgraded" };
 };

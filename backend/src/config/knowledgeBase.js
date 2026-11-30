@@ -240,6 +240,7 @@ export const SUBSCRIPTION_PLANS = {
   ],
   upgradePolicy: [
     "Upgrades take effect immediately after payment confirmation.",
+    "Upgrading from Pro to Pro+ costs only the difference: what you already paid for Pro is credited, so you never pay more in total than buying Pro+ directly.",
     "There is no downgrade option — plan changes move forward only.",
     "Subscription payments are non-refundable once processed.",
     "Lifetime plans are tied to the account and cannot be transferred.",
@@ -401,7 +402,7 @@ export const STEP_BY_STEP_GUIDES = [
     title: "How to Upgrade to Pro or Pro+ Subscription",
     steps: [
       "Step 1: Click on 'Subscription' in your profile menu or navigate to /subscription or /price.",
-      "Step 2: Review the plan comparison table: Free, Pro (₹99 Lifetime), Pro+ (₹199 Lifetime).",
+      "Step 2: Review the plan comparison table: Free, Pro (₹99 Lifetime), Pro+ (₹199 Lifetime). Already on Pro? Upgrading to Pro+ costs only the difference (₹100), because your Pro payment is credited.",
       "Step 3: Click 'Upgrade Now' on the plan you want.",
       "Step 4: Complete the secure payment process.",
       "Step 5: Instant activation! Your new plan is live immediately.",

@@ -1343,12 +1343,16 @@ const buildDraftReply = async ({ message, safeHistory, user, attachments, deadli
   }
 
   if (!attachments.length && isPlanPricingQuestion(message)) {
-    const pricing = getPricingForViewer(user);
-    const formatPrice = (plan) =>
-      plan ? `₹${Number(plan.amount).toLocaleString("en-IN")}` : "not currently available";
+    const pricing = await getPricingForViewer(user);
+    const rupees = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
+    const formatPrice = (plan) => (plan ? rupees(plan.amount) : "not currently available");
     const pricingType = pricing.subscriptionType === "founder" ? "one-time founder" : "current";
+    const upgrade = pricing.plans.pro_plus?.upgradeFrom ? pricing.plans.pro_plus : null;
+    const upgradeLine = upgrade
+      ? ` Since you already paid ${rupees(upgrade.credit)} for Pro, upgrading to Pro+ costs just ${rupees(upgrade.payable)}.`
+      : "";
     return {
-      reply: `Current ${pricingType} plan prices: Free is ₹0, Pro is ${formatPrice(pricing.plans.pro)}, and Pro+ is ${formatPrice(pricing.plans.pro_plus)}. Check the pricing page for plan details and any offer available to your account.`,
+      reply: `Current ${pricingType} plan prices: Free is ₹0, Pro is ${formatPrice(pricing.plans.pro)}, and Pro+ is ${formatPrice(pricing.plans.pro_plus)}.${upgradeLine} Check the pricing page for plan details and any offer available to your account.`,
       intent: "knowledge_base",
       suggestions: ["Compare plan features", "How do boosts work?", "How do I upgrade?"],
       route: "/price",

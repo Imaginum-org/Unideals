@@ -79,7 +79,7 @@ const COMPARE = [
 
 const FAQ = [
   ["Is this a subscription?", "No. You pay once through Razorpay. Nothing renews automatically."],
-  ["Can I upgrade later?", "Yes, any time. Your listings, chats and badges stay exactly as they are."],
+  ["Can I upgrade later?", "Yes, any time, and you only pay the difference: what you paid for Pro is credited towards Pro Plus. Your listings, chats and badges stay exactly as they are."],
   ["What's a boost?", "A boost places your listing near the top of the feed for a few days. Paid plans include monthly boosts; anyone can buy one from ₹29."],
 ];
 
@@ -136,11 +136,15 @@ function Subscription() {
   const currentRank = PLAN_RANK[currentId];
   const nextPlan = PLANS.find((p) => PLAN_RANK[p.id] === currentRank + 1) || null;
 
-  // Live prices for this viewer (offers included); list prices as fallback.
+  // Live prices for this viewer (offers and upgrade credit included); list
+  // prices as fallback. `payable` is what checkout charges now: an upgrade
+  // only costs the difference, because the current plan's payment is credited.
   const priceOf = (plan) => {
-    if (plan.id === "free") return { amount: 0, baseAmount: 0 };
+    if (plan.id === "free") return { amount: 0, baseAmount: 0, payable: 0, credit: 0 };
     const live = pricing?.plans?.[plan.tier];
-    return live || (plan.id === "pro" ? { amount: 99, baseAmount: 99 } : { amount: 199, baseAmount: 199 });
+    const price = live || (plan.id === "pro" ? { amount: 99, baseAmount: 99 } : { amount: 199, baseAmount: 199 });
+    const credit = price.credit > 0 && price.upgradeFrom ? price.credit : 0;
+    return { ...price, credit, payable: credit ? price.payable : price.amount };
   };
   const hasGirlsOffer = pricing?.offer === "girls_founder";
 
@@ -316,7 +320,10 @@ function Subscription() {
                 What {nextPlan.name} unlocks
               </p>
               <span className="text-[13px] font-semibold tabular-nums text-slate-900 dark:text-white">
-                {inr(priceOf(nextPlan).amount)} <span className="font-normal text-slate-500 dark:text-zinc-400">once</span>
+                {inr(priceOf(nextPlan).payable)}{" "}
+                <span className="font-normal text-slate-500 dark:text-zinc-400">
+                  {priceOf(nextPlan).credit ? "to upgrade" : "once"}
+                </span>
               </span>
             </div>
             <dl className="mt-3 grid grid-cols-2 border-t border-neutral-100 sm:grid-cols-4 dark:border-neutral-800">
@@ -359,7 +366,9 @@ function Subscription() {
               const isIncluded = rank < currentRank;
               const recommended = nextPlan?.id === plan.id;
               const price = priceOf(plan);
-              const discounted = price.baseAmount > price.amount;
+              // Upgrade credit only applies to plans above the current one.
+              const upgrade = !isCurrent && !isIncluded && price.credit > 0;
+              const discounted = !upgrade && price.baseAmount > price.amount;
               const savePct = discounted ? Math.round(((price.baseAmount - price.amount) / price.baseAmount) * 100) : 0;
               return (
                 <div
@@ -391,11 +400,27 @@ function Subscription() {
                   <p className="mt-2.5 min-h-[38px] text-[13px] text-slate-500 dark:text-zinc-400">{plan.tagline}</p>
 
                   <div className="mt-3 flex flex-wrap items-baseline gap-2">
-                    <span className="text-[34px] font-bold leading-none tracking-tight text-slate-900 dark:text-white">{inr(price.amount)}</span>
+                    <span className="text-[34px] font-bold leading-none tracking-tight text-slate-900 dark:text-white">
+                      {inr(upgrade ? price.payable : price.amount)}
+                    </span>
+                    {upgrade && <span className="text-[15px] text-slate-400 line-through">{inr(price.amount)}</span>}
                     {discounted && <span className="text-[15px] text-slate-400 line-through">{inr(price.baseAmount)}</span>}
                     {savePct > 0 && <span className="text-[12px] font-semibold text-emerald-600 dark:text-emerald-400">Save {savePct}%</span>}
                   </div>
-                  <p className="mt-1 text-[12px] text-slate-500 dark:text-zinc-400">{plan.id === "free" ? "Forever" : "One-time payment · no renewal"}</p>
+                  <p className="mt-1 text-[12px] text-slate-500 dark:text-zinc-400">
+                    {plan.id === "free" ? (
+                      "Forever"
+                    ) : upgrade ? (
+                      <>
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                          {inr(price.credit)} {PLAN_NAME[price.upgradeFrom] || "plan"} credit applied
+                        </span>{" "}
+                        · pay only the difference
+                      </>
+                    ) : (
+                      "One-time payment · no renewal"
+                    )}
+                  </p>
 
                   <ul className="mt-4 flex-1 space-y-2.5 border-t border-neutral-100 pt-4 dark:border-neutral-800">
                     {plan.highlights.map((h) => (
@@ -424,7 +449,7 @@ function Subscription() {
                             : "border border-neutral-200 text-slate-800 hover:bg-neutral-50 dark:border-neutral-700 dark:text-zinc-100 dark:hover:bg-white/5",
                         )}
                       >
-                        Get {plan.name}
+                        {upgrade ? `Upgrade for ${inr(price.payable)}` : `Get ${plan.name}`}
                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </button>
                     )}
@@ -541,11 +566,21 @@ function Subscription() {
                       <td className="px-4 py-2.5 sm:px-5">
                         <span className="inline-flex items-center gap-2">
                           <PlanMark plan={TIER_TO_ID[p.plan] || "pro"} size={20} />
-                          <span className="font-medium text-slate-900 dark:text-white">{PLAN_NAME[p.plan] || String(p.plan || "").replace(/_/g, " ")}</span>
+                          <span className="font-medium text-slate-900 dark:text-white">
+                            {PLAN_NAME[p.plan] || String(p.plan || "").replace(/_/g, " ")}
+                            {p.upgrade_from_tier && (
+                              <span
+                                className="ml-1 font-normal text-slate-500 dark:text-zinc-400"
+                                title={`${inr((p.upgrade_credit || 0) / 100)} ${PLAN_NAME[p.upgrade_from_tier] || "plan"} credit applied`}
+                              >
+                                upgrade
+                              </span>
+                            )}
+                          </span>
                           <span
                             className={cn(
                               "rounded px-1.5 py-px text-[11px] font-semibold capitalize",
-                              p.status === "paid" || p.status === "captured"
+                              p.status === "verified" || p.status === "paid" || p.status === "captured"
                                 ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
                                 : "bg-neutral-100 text-slate-600 dark:bg-white/5 dark:text-zinc-300",
                             )}

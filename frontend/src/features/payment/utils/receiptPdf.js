@@ -44,6 +44,11 @@ export async function downloadReceiptPdf({ payment, customer = {}, validity }) {
 
   const planName = PLAN_NAMES[payment?.plan] || String(payment?.plan || "Plan").replace(/_/g, " ");
   const rupees = (Number(payment?.amount) || 0) / 100;
+  // Plan upgrades: the old plan's payment was credited; `rupees` is what was paid.
+  const credit = (Number(payment?.upgrade_credit) || 0) / 100;
+  const upgradeFrom = payment?.upgrade_from_tier
+    ? PLAN_NAMES[payment.upgrade_from_tier] || String(payment.upgrade_from_tier).replace(/_/g, " ")
+    : null;
   const status = String(payment?.status || "paid").toLowerCase();
   const isPaid = PAID.has(status);
   const receiptNo = payment?.receipt || payment?.razorpay_payment_id || payment?.razorpay_order_id || "UNIDEALS";
@@ -114,8 +119,8 @@ export async function downloadReceiptPdf({ payment, customer = {}, validity }) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
   doc.setTextColor(...INK);
-  doc.text(`Unideals ${planName} plan`, M + 14, y);
-  doc.text(inr(rupees), W - M - 14, y, { align: "right" });
+  doc.text(`Unideals ${planName} plan${upgradeFrom ? " (upgrade)" : ""}`, M + 14, y);
+  doc.text(inr(rupees + credit), W - M - 14, y, { align: "right" });
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.text(validity || "As per plan", W / 2 + 20, y);
@@ -139,7 +144,8 @@ export async function downloadReceiptPdf({ payment, customer = {}, validity }) {
     doc.setTextColor(...INK);
     doc.text(value, W - M - 14, y, { align: "right" });
   };
-  row("Subtotal", inr(rupees));
+  row("Subtotal", inr(rupees + credit));
+  if (credit > 0) row(`${upgradeFrom} plan credit`, `- ${inr(credit)}`);
   row("Taxes & fees", inr(0));
   y += 10;
   doc.setFillColor(...BRAND);

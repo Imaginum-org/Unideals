@@ -71,13 +71,14 @@ export const verifyPaymentOrder = async (req, res) => {
 };
 
 // GET /api/payments/plans — viewer-specific display prices (guests get list
-// prices; eligible accounts see the Girls Founder offer). Read-only.
+// prices; eligible accounts see the Girls Founder offer; paid users see the
+// upgrade price with what they already paid credited). Read-only.
 export const getPlanPricing = async (req, res) => {
   try {
     return res.status(200).json({
       success: true,
       message: "Plan pricing fetched",
-      data: getPricingForViewer(req.user || null),
+      data: await getPricingForViewer(req.user || null),
     });
   } catch {
     return res.status(500).json({ success: false, message: "Unable to load pricing" });

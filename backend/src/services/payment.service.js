@@ -12,7 +12,7 @@ import { USER_TIER } from "../config/constants.js";
 import { PAYMENT_STATUS } from "../config/constants.js";
 import { getBoostAddon, isBoostAddon } from "../config/boostAddons.js";
 import { getRazorpay } from "../utils/razorpay.js";
-import { activateTier } from "./subscription.service.js";
+import { activateTier, getUpgradeCredit, revokePlanPayment } from "./subscription.service.js";
 import { applyPurchasedBoost } from "./boost.service.js";
 
 // Freshness window for reusing an unpaid order instead of creating a new
@@ -22,6 +22,35 @@ const ORDER_REUSE_WINDOW_MS = 15 * 60 * 1000;
 // Global unpaid-order cap: at most 10 CREATED orders per user (abandoned
 // checkout guard — prevents order-table flooding via repeated retries).
 const MAX_UNPAID_ORDERS = 10;
+
+// Razorpay's minimum charge (₹1). An upgrade credit never pushes an order
+// below it.
+const MIN_ORDER_PAISE = 100;
+
+const TIER_RANK = { [USER_TIER.BASE_USER]: 0, [USER_TIER.PRO]: 1, [USER_TIER.PRO_PLUS]: 2 };
+const tierRank = (tier) => TIER_RANK[tier] || 0;
+
+/**
+ * What this user pays right now for a paid tier: their price for it (offers
+ * included) minus the upgrade credit from the lower tier they already own.
+ * Pro ₹99 -> Pro+ ₹199 quotes ₹100, so the total paid always equals the
+ * Pro+ price, as if they had bought Pro+ directly.
+ */
+const quotePlan = (tier, user, credit) => {
+  const price = getPlanPriceForUser(tier, user);
+  if (!price) return null;
+  const applies = credit?.creditInPaise > 0 && tierRank(tier) > tierRank(credit.fromTier);
+  const payableInPaise = applies
+    ? Math.max(MIN_ORDER_PAISE, price.amountInPaise - credit.creditInPaise)
+    : price.amountInPaise;
+  return {
+    ...price,
+    payableInPaise,
+    creditInPaise: Math.max(0, price.amountInPaise - payableInPaise),
+    upgradeFrom: applies ? credit.fromTier : null,
+    upgradeFromPaymentId: applies ? credit.fromPaymentId : null,
+  };
+};
 
 const toPaidPlanOrThrow = (plan) => {
   if (isBoostAddon(plan)) {
@@ -84,23 +113,29 @@ const validateAddonTarget = async ({ productId, user }) => {
 
 export const createOrder = async ({ plan, productId, user }) => {
   const { kind, def } = toPaidPlanOrThrow(plan);
-  // Plans are priced per user (Girls Founder offer); add-ons are flat.
-  // Always server-computed — the client never supplies an amount.
-  const pricing = kind === "plan" ? getPlanPriceForUser(plan, user) : null;
-  const amount = pricing ? pricing.amountInPaise : def.amountInPaise;
-
+  // Plans are priced per user (Girls Founder offer, upgrade credit); add-ons
+  // are flat. Always server-computed — the client never supplies an amount.
+  let pricing = null;
   if (kind === "plan") {
     // Already on this tier (or higher)? No new order — prevents double purchase.
-    const tierRank = { [USER_TIER.BASE_USER]: 0, [USER_TIER.PRO]: 1, [USER_TIER.PRO_PLUS]: 2 };
-    if ((tierRank[user.subscription] || 0) >= (tierRank[plan] || 0)) {
+    if (tierRank(user.subscription) >= tierRank(plan)) {
       const error = new Error("You are already on this plan or higher.");
       error.statusCode = 400;
       error.code = "ALREADY_SUBSCRIBED";
       throw error;
     }
+    pricing = quotePlan(plan, user, await getUpgradeCredit(user));
   } else {
     await validateAddonTarget({ productId, user });
   }
+  const amount = pricing ? pricing.payableInPaise : def.amountInPaise;
+  const upgrade = pricing?.upgradeFrom
+    ? {
+        upgrade_credit: pricing.creditInPaise,
+        upgrade_from_tier: pricing.upgradeFrom,
+        upgrade_from_payment_id: pricing.upgradeFromPaymentId,
+      }
+    : null;
 
   // Global unpaid cap (checked before reuse so abandoned orders accumulate
   // toward the limit instead of being silently bypassed).
@@ -119,24 +154,30 @@ export const createOrder = async ({ plan, productId, user }) => {
 
   // Idempotent reuse: return the fresh unpaid order instead of minting another.
   // Only resume a pending order at the CURRENT price for this user, so an
-  // order created before an offer applied (or expired) is never reused.
+  // order created before an offer or upgrade credit applied (or expired) is
+  // never reused.
   const existing = await Payment.findOne({
     user_id: user._id,
     plan,
     amount,
-    ...(kind === "addon" ? { product_id: productId } : {}),
+    ...(kind === "addon"
+      ? { product_id: productId }
+      : { upgrade_from_payment_id: upgrade?.upgrade_from_payment_id || null }),
     status: PAYMENT_STATUS.CREATED,
     createdAt: { $gte: new Date(Date.now() - ORDER_REUSE_WINDOW_MS) },
   })
     .sort({ createdAt: -1 })
     .lean();
+  const upgradeView = upgrade
+    ? { upgradeFrom: upgrade.upgrade_from_tier, credit: upgrade.upgrade_credit }
+    : {};
   if (existing) {
     return {
       orderId: existing.razorpay_order_id,
       amount: existing.amount,
       currency: existing.currency,
       plan,
-      ...(kind === "addon" ? { productId: String(existing.product_id) } : {}),
+      ...(kind === "addon" ? { productId: String(existing.product_id) } : upgradeView),
       reused: true,
     };
   }
@@ -157,6 +198,12 @@ export const createOrder = async ({ plan, productId, user }) => {
           : {
               subscriptionType: ACTIVE_SUBSCRIPTION_TYPE,
               ...(pricing?.offer ? { offer: pricing.offer } : {}),
+              ...(upgrade
+                ? {
+                    upgradeFrom: upgrade.upgrade_from_tier,
+                    upgradeCredit: String(upgrade.upgrade_credit),
+                  }
+                : {}),
             }),
       },
     });
@@ -177,6 +224,7 @@ export const createOrder = async ({ plan, productId, user }) => {
     ...(kind === "addon" ? { product_id: productId } : {}),
     subscription_type: ACTIVE_SUBSCRIPTION_TYPE,
     amount,
+    ...(upgrade || {}),
     currency: PAYMENT_CONFIG.currency,
     receipt,
     razorpay_order_id: rzpOrder.id,
@@ -188,23 +236,38 @@ export const createOrder = async ({ plan, productId, user }) => {
     amount,
     currency: PAYMENT_CONFIG.currency,
     plan,
-    ...(kind === "addon" ? { productId: String(productId) } : {}),
+    ...(kind === "addon" ? { productId: String(productId) } : upgradeView),
     reused: false,
   };
 };
 
 /**
  * Viewer-specific plan prices for the pricing page (display only — orders
- * re-derive the amount server-side in createOrder).
+ * re-derive the amount server-side in createOrder). Rupees.
+ *  amount     — the plan's price for this viewer (offers included)
+ *  payable    — what checkout charges now (amount minus upgrade credit)
+ *  credit     — what they already paid for their current, lower plan
  */
-export const getPricingForViewer = (user) => {
+export const getPricingForViewer = async (user) => {
+  let credit = null;
+  if (user) {
+    try {
+      credit = await getUpgradeCredit(user);
+    } catch (err) {
+      // Display only: fall back to full prices; createOrder recomputes.
+      console.error("Upgrade credit lookup failed:", err?.message);
+    }
+  }
   const view = (tier) => {
-    const price = getPlanPriceForUser(tier, user);
-    if (!price) return null;
+    const quote = quotePlan(tier, user, credit);
+    if (!quote) return null;
     return {
-      amount: price.amountInPaise / 100,
-      baseAmount: price.baseAmountInPaise / 100,
-      offer: price.offer,
+      amount: quote.amountInPaise / 100,
+      baseAmount: quote.baseAmountInPaise / 100,
+      offer: quote.offer,
+      payable: quote.payableInPaise / 100,
+      credit: quote.creditInPaise / 100,
+      upgradeFrom: quote.upgradeFrom,
     };
   };
   const pro = view(USER_TIER.PRO);
@@ -501,8 +564,10 @@ export const handleWebhookEvent = async (event) => {
   //  - Partial refunds keep the entitlement (goodwill credit, not a reversal).
   //  - A boost add-on refund revokes that listing's boost; it no longer
   //    downgrades the buyer's subscription plan.
-  //  - A plan refund downgrades only if the buyer is still on that plan
-  //    (refunding an old Pro payment must not strip a later-paid Pro+).
+  //  - A plan refund takes back only what that payment bought: refunding
+  //    an upgrade top-up steps back to the plan it upgraded from; refunding
+  //    an old payment that no longer backs the current tier changes nothing
+  //    (see revokePlanPayment).
   const REVOKING_EVENTS = ["refund.processed", "payment.refunded", "payment.dispute.lost"];
   if (REVOKING_EVENTS.includes(type)) {
     try {
@@ -560,12 +625,7 @@ export const handleWebhookEvent = async (event) => {
         }
       } else {
         try {
-          const { default: UserModel } = await import("../models/User.model.js");
-          const buyer = await UserModel.findById(payment.user_id).select("subscription").lean();
-          if (buyer?.subscription === payment.plan) {
-            const { downgradeToFree } = await import("./subscription.service.js");
-            await downgradeToFree(payment.user_id, `refund:${type}`);
-          }
+          await revokePlanPayment(payment, `refund:${type}`);
         } catch (downgradeErr) {
           console.error("Refund downgrade failed (best-effort):", downgradeErr?.message);
         }

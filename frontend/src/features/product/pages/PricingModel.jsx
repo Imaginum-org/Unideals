@@ -37,6 +37,7 @@ const PLAN_TIER = {
 };
 
 const TIER_RANK = { base_user: 0, pro: 1, pro_plus: 2 };
+const TIER_NAME = { base_user: "Free", pro: "Pro", pro_plus: "Pro Plus" };
 
 const PricingModel = () => {
   // Shared primary brand color used across cards, buttons, and highlights.
@@ -63,12 +64,19 @@ const PricingModel = () => {
     return () => {
       active = false;
     };
-  }, [isLoggedIn, userDetails?._id, userDetails?.gender]);
+  }, [isLoggedIn, userDetails?._id, userDetails?.gender, userDetails?.subscription]);
   const proPrice = pricing?.plans?.pro || { amount: 99, baseAmount: 99 };
   const proPlusPrice = pricing?.plans?.pro_plus || { amount: 199, baseAmount: 199 };
   const hasGirlsOffer = pricing?.offer === "girls_founder";
   // ~₹20 per canteen chai.
   const chais = (amount) => Math.max(1, Math.round(amount / 20));
+  // Upgrades only cost the difference: what the viewer already paid for a
+  // lower plan is credited (server-computed; createOrder charges the same).
+  const upgradeOf = (price) =>
+    price?.credit > 0 && price?.upgradeFrom
+      ? { payable: price.payable, credit: price.credit, fromName: TIER_NAME[price.upgradeFrom] || "your plan" }
+      : null;
+  const proPlusUpgrade = upgradeOf(proPlusPrice);
 
   const rawTier = userDetails?.subscription || "base_user";
   const currentTier = TIER_RANK[rawTier] === undefined ? "base_user" : rawTier;
@@ -92,7 +100,7 @@ const PricingModel = () => {
     setPayingPlan(planId);
     try {
       const orderRes = await createPaymentOrder({ plan: PLAN_TIER[planId] });
-      const { orderId, amount, currency, keyId } = orderRes.data?.data || {};
+      const { orderId, amount, currency, keyId, upgradeFrom } = orderRes.data?.data || {};
       if (!orderId) throw new Error("Unable to initiate payment");
 
       const planName = planId === "pro" ? "Pro" : "Pro Plus";
@@ -101,6 +109,9 @@ const PricingModel = () => {
         amount,
         currency,
         planName,
+        description: upgradeFrom
+          ? `Upgrade ${TIER_NAME[upgradeFrom] || ""} to ${planName}`.replace(/\s+/g, " ")
+          : undefined,
         keyId,
         prefill: {
           name: userDetails?.name,
@@ -158,7 +169,8 @@ const PricingModel = () => {
         tooltip: "Payments are unavailable right now. Please try later.",
       };
     }
-    return { text: "Upgrade Now", disabled: false };
+    const upgrade = upgradeOf(planId === "pro" ? proPrice : proPlusPrice);
+    return { text: upgrade ? `Upgrade for ₹${upgrade.payable}` : "Upgrade Now", disabled: false };
   };
 
   // Pricing cards data — mirrors docs/features/subscriptions-and-monetization.md (Founder phase).
@@ -199,7 +211,10 @@ const PricingModel = () => {
       name: "Pro Plus",
       price: proPlusPrice.amount,
       baseAmount: proPlusPrice.baseAmount,
-      priceNote: `About ${chais(proPlusPrice.amount)} canteen chais, once ever.`,
+      upgrade: proPlusUpgrade,
+      priceNote: proPlusUpgrade
+        ? `You already paid ₹${proPlusUpgrade.credit} for ${proPlusUpgrade.fromName}, so you only pay the difference.`
+        : `About ${chais(proPlusPrice.amount)} canteen chais, once ever.`,
       footerTitle: "For the campus kingpins",
       footerSubtitle: "Literally no one's above you",
       features: [
@@ -450,7 +465,27 @@ const PricingModel = () => {
                 </h2>
 
                 <div className="mt-3 flex flex-wrap items-end gap-2">
-                  {plan.baseAmount > plan.price ? (
+                  {plan.upgrade ? (
+                    <span className="inline-flex flex-col items-start gap-1.5">
+                      <span className="inline-flex items-end gap-2">
+                        <span
+                          className="text-3xl font-extrabold tabular-nums tracking-normal text-slate-950 dark:text-white font-figtree"
+                          aria-label={`₹${plan.upgrade.payable} to upgrade, plan price ₹${plan.price}`}
+                        >
+                          ₹{plan.upgrade.payable}
+                        </span>
+                        <span className="pb-1 text-base font-semibold text-slate-400 line-through font-figtree" aria-hidden="true">
+                          ₹{plan.price}
+                        </span>
+                        <span className="pb-1 text-xs font-medium text-slate-500 dark:text-[#D7D7D7] font-figtree">
+                          to upgrade
+                        </span>
+                      </span>
+                      <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-[10.5px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 font-figtree">
+                        ₹{plan.upgrade.credit} {plan.upgrade.fromName} credit applied
+                      </span>
+                    </span>
+                  ) : plan.baseAmount > plan.price ? (
                     <AnimatedOfferPrice
                       amount={plan.price}
                       baseAmount={plan.baseAmount}
