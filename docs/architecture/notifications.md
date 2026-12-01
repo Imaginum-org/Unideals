@@ -59,6 +59,7 @@ flowchart LR
 | Event | Recipient | Source |
 | --- | --- | --- |
 | Admin campaign (now / scheduled) | audience | `createAdminNotification`, scheduler |
+| **Welcome** (new, once per user, `type: "welcome"`) | the new user | `notifyWelcome`, called from `auth.controller.js` when an account first becomes active: email verified, new Google account, never-verified account signed in with Google, or a password reset that verifies the email |
 | Chat message (skipped if the recipient has that chat open; grouped) | receiver | `message.service.js` |
 | New offer | seller | `deal.service.js · makeOffer` |
 | Offer accepted | offerer | `respondOffer` |
@@ -93,7 +94,7 @@ Admin (`/api/admin/notifications`): `POST /` (manage), `GET /stats`, `GET /histo
 **Client payload** (feed rows and `notification:new` are the same shape, built by `toClientNotification`):
 
 ```js
-{ id, kind,            // kind = raw type: message | order | price_drop | promotion | announcement | moderation | general
+{ id, kind,            // kind = raw type: message | order | price_drop | promotion | announcement | moderation | welcome | general
   type,                // display label kept for older clients: "DIRECT MESSAGE", "ORDER UPDATE", "PROMOTION", ...
   title, message, imageUrl, actionPath, actionLabel,
   count,               // >1 for grouped chat alerts

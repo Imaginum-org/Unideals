@@ -49,6 +49,7 @@ const DIRECT_TYPE_LABELS = {
   order: "ORDER UPDATE",
   price_drop: "PRICE DROP",
   moderation: "MODERATION",
+  welcome: "WELCOME",
 };
 
 const formatRelativeTime = (date) => {
@@ -149,6 +150,33 @@ const sendDirect = async (input) => {
  */
 export const notifyUser = ({ userId, title, message, actionUrl = null, actionLabel = null, type = "general" }) =>
   sendDirect({ recipientId: userId, type, title, message, actionUrl, actionLabel });
+
+/**
+ * One-time welcome, sent when an account first becomes usable: email
+ * verified, or created / first verified through Google. It sits unread in
+ * the feed, so the user sees it on their first login. At most one per user:
+ * a later call is a no-op while the first one is still stored.
+ */
+export const notifyWelcome = async ({ userId, name }) => {
+  try {
+    if (!userId) return null;
+    if (await Notification.exists({ recipient_id: userId, type: "welcome" })) return null;
+    const firstName = clip(String(name || "").split(/\s+/)[0], 40);
+    return sendDirect({
+      recipientId: userId,
+      type: "welcome",
+      title: firstName ? `Welcome to Unideals, ${firstName}! 🎉` : "Welcome to Unideals! 🎉",
+      message:
+        "Your campus marketplace is ready. Buy and sell books, electronics, cycles and hostel essentials " +
+        "with students from your own college. Explore what's listed near you, or post your first item.",
+      actionUrl: "/explore",
+      actionLabel: "Start exploring",
+    });
+  } catch (error) {
+    console.error("Failed to send welcome notification:", error?.message);
+    return null;
+  }
+};
 
 /**
  * Chat message. Suppressed while the recipient is inside that conversation,

@@ -397,6 +397,27 @@ await test("staff alert: admins emailed once a day when the queue reaches 10", a
   assert.equal(mailsTo(admin).length, 2);
 });
 
+await test("welcome: one personalised welcome per user, unread in the feed", async () => {
+  const fresh = await mkUser({ name: "Priya Sharma" });
+  const doc = await svc.notifyWelcome({ userId: fresh._id, name: fresh.name });
+  assert.ok(doc, "first call sends");
+  assert.equal(await svc.notifyWelcome({ userId: fresh._id, name: fresh.name }), null, "second call is a no-op");
+  assert.equal(await Notification.countDocuments({ recipient_id: fresh._id, type: "welcome" }), 1);
+
+  const { notifications, unreadCount } = await svc.getUserNotificationFeed(fresh._id);
+  const welcome = notifications.find((x) => x.kind === "welcome");
+  assert.ok(welcome, "shows in the feed");
+  assert.equal(welcome.title, "Welcome to Unideals, Priya! 🎉");
+  assert.equal(welcome.type, "WELCOME");
+  assert.equal(welcome.actionPath, "/explore");
+  assert.equal(welcome.unread, true);
+  assert.ok(unreadCount >= 1);
+
+  const plain = await svc.notifyWelcome({ userId: seller._id, name: "" });
+  assert.equal(plain.title, "Welcome to Unideals! 🎉");
+  assert.equal(await svc.notifyWelcome({ userId: null }), null, "no user, no notification");
+});
+
 await mongoose.disconnect();
 await mongod.stop();
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowUpRight, BellOff, BellRing, Check, CheckCheck, X } from "lucide-react";
+import { ArrowUpRight, BellOff, BellRing, Check, CheckCheck, Sparkles, X } from "lucide-react";
 import { useNotification } from "../../../context/NotificationContext.jsx";
 import { formatNotificationTime, getNotificationMeta } from "../utils/notificationMeta.js";
 import {
@@ -118,14 +118,28 @@ export default function Notification() {
               const meta = getNotificationMeta(n);
               const Icon = meta.Icon;
               const banner = n.imageUrl;
+              const featured = meta.featured;
               return (
                 <li
                   key={n.id}
-                  className={cn("group relative flex gap-3 px-4 py-4 transition-colors sm:px-5", n.unread ? "bg-[var(--accent-soft)]/40" : "hover:bg-neutral-50/70 dark:hover:bg-white/[0.02]")}
+                  className={cn(
+                    "group relative flex gap-3 px-4 py-4 transition-colors sm:px-5",
+                    featured
+                      ? "overflow-hidden bg-gradient-to-br from-[#4B45FF]/[0.09] via-fuchsia-500/[0.05] to-transparent py-5 dark:from-[#4B45FF]/20 dark:via-fuchsia-500/10"
+                      : n.unread
+                        ? "bg-[var(--accent-soft)]/40"
+                        : "hover:bg-neutral-50/70 dark:hover:bg-white/[0.02]",
+                  )}
                 >
+                  {featured && (
+                    <Sparkles
+                      className="pointer-events-none absolute -right-3 -top-3 h-24 w-24 rotate-12 text-fuchsia-500/[0.07] dark:text-fuchsia-300/[0.08]"
+                      aria-hidden="true"
+                    />
+                  )}
                   <span className="relative mt-0.5 shrink-0">
-                    <span className={cn("grid h-10 w-10 place-items-center rounded-xl", meta.tone)}>
-                      <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                    <span className={cn("grid place-items-center", featured ? "h-11 w-11 rounded-2xl" : "h-10 w-10 rounded-xl", meta.tone)}>
+                      <Icon className={featured ? "h-5 w-5" : "h-[18px] w-[18px]"} aria-hidden="true" />
                     </span>
                     {n.unread && (
                       <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[var(--accent)] ring-2 ring-white dark:ring-[#1A1D20]" />
@@ -135,14 +149,25 @@ export default function Notification() {
                   <div className="min-w-0 flex-1">
                     <button type="button" onClick={() => open(n)} className="block w-full pr-8 text-left">
                       <span className="flex items-baseline justify-between gap-3">
-                        <span className={cn("min-w-0 truncate text-[14.5px] text-slate-900 dark:text-white", n.unread ? "font-semibold" : "font-medium")}>
+                        <span
+                          className={cn(
+                            "min-w-0 text-slate-900 dark:text-white",
+                            featured ? "text-[15.5px] font-bold tracking-tight" : "truncate text-[14.5px]",
+                            !featured && (n.unread ? "font-semibold" : "font-medium"),
+                          )}
+                        >
                           {n.title}
                         </span>
                         <span className="shrink-0 text-[12px] text-slate-400 dark:text-zinc-500">
                           {formatNotificationTime(n.createdAt)}
                         </span>
                       </span>
-                      <span className="mt-0.5 line-clamp-2 block text-[13px] leading-relaxed text-slate-600 dark:text-zinc-300">
+                      <span
+                        className={cn(
+                          "block text-[13px] leading-relaxed text-slate-600 dark:text-zinc-300",
+                          featured ? "mt-1 max-w-xl" : "mt-0.5 line-clamp-2",
+                        )}
+                      >
                         {n.description}
                       </span>
                     </button>
@@ -153,15 +178,21 @@ export default function Notification() {
                       </div>
                     )}
 
-                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                      <span className="text-[11.5px] font-medium text-slate-400 dark:text-zinc-500">
-                        {meta.label}
-                        {n.count > 1 && ` · ${n.count}`}
-                      </span>
+                    <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-1", featured ? "mt-3" : "mt-2")}>
+                      {!featured && (
+                        <span className="text-[11.5px] font-medium text-slate-400 dark:text-zinc-500">
+                          {meta.label}
+                          {n.count > 1 && ` · ${n.count}`}
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => open(n)}
-                        className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[var(--accent-text)] hover:underline"
+                        className={
+                          featured
+                            ? "inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#4B45FF] to-fuchsia-500 px-4 py-2 text-[12.5px] font-semibold text-white shadow-sm shadow-[#4B45FF]/30 transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4B45FF]/50 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1A1D20]"
+                            : "inline-flex items-center gap-1 text-[12.5px] font-semibold text-[var(--accent-text)] hover:underline"
+                        }
                       >
                         {n.actionLabel}
                         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

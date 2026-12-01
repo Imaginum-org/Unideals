@@ -21,6 +21,7 @@ import {
 import { safeErrorMessage } from "../utils/response.js";
 import escapeHtml from "../utils/escapeHtml.js";
 import { fetchGoogleGender } from "../services/genderRequest.service.js";
+import { notifyWelcome } from "../services/notification.service.js";
 
 const sha256 = (value) =>
   crypto.createHash("sha256").update(String(value)).digest("hex");
@@ -211,7 +212,9 @@ const findOrCreateGoogleUser = async (payload, { googleGender = null } = {}) => 
         ? { gender: googleGender, genderSource: "google", genderUpdatedAt: new Date() }
         : {}),
     });
+    notifyWelcome({ userId: user._id, name: user.name }); // fire-and-forget
   } else {
+    const activatedNow = !user.is_email_verified;
     // Gender is set once: Google only fills it in when it was never set.
     if (googleGender && !user.gender) {
       user.gender = googleGender;
@@ -240,6 +243,8 @@ const findOrCreateGoogleUser = async (payload, { googleGender = null } = {}) => 
     }
 
     await user.save();
+    // Never-verified email account just proven via Google: its first real login.
+    if (activatedNow) notifyWelcome({ userId: user._id, name: user.name });
   }
 
   return user;
@@ -774,10 +779,12 @@ export const verifyEmailController = async (req, res) => {
       user = legacyUser;
     }
 
+    const activatedNow = !user.is_email_verified;
     user.is_email_verified = true;
     user.verifyTokenEmail = "";
     user.verifyTokenEmailExpiry = null;
     await user.save();
+    if (activatedNow) notifyWelcome({ userId: user._id, name: user.name }); // fire-and-forget
 
     return res.status(200).json({
       message: "Verified email",
@@ -1051,6 +1058,8 @@ export const resetPasswordController = async (req, res) => {
       refresh_token_prev_expires_at: null,
       $inc: { tokenVersion: 1 },
     });
+    // Never verified before: this reset is what activates the account.
+    if (!user.is_email_verified) notifyWelcome({ userId: user._id, name: user.name });
 
     // Post-reset notify (best-effort, never fail the request).
     try {

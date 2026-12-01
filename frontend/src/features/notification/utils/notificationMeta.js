@@ -1,11 +1,20 @@
-import { Bell, Megaphone, MessageSquare, Package, ShieldAlert, Tag, TrendingDown } from "lucide-react";
+import { Bell, Megaphone, MessageSquare, Package, PartyPopper, ShieldAlert, Tag, TrendingDown } from "lucide-react";
 
 // One place that maps a notification to its icon, colours and label, shared
 // by the header dropdown and the /notification inbox.
 //   tone      -> filled tile used in the inbox
 //   iconColor -> bare icon colour used in the dropdown
 //   dotColor  -> unread dot in the dropdown
+//   featured  -> rendered as a highlighted card in the inbox
 const META = {
+  welcome: {
+    Icon: PartyPopper,
+    label: "Welcome",
+    tone: "bg-gradient-to-br from-[#4B45FF] via-violet-500 to-fuchsia-500 text-white shadow-md shadow-[#4B45FF]/25",
+    iconColor: "text-fuchsia-500",
+    dotColor: "bg-fuchsia-500",
+    featured: true,
+  },
   message: {
     Icon: MessageSquare,
     label: "Message",
@@ -67,6 +76,7 @@ const kindFromLabel = (type = "") => {
   if (t.includes("OFFER") || t.includes("PROMO")) return "promotion";
   if (t.includes("ANNOUNCE")) return "announcement";
   if (t.includes("MODERAT") || t.includes("FLAG")) return "moderation";
+  if (t.includes("WELCOME")) return "welcome";
   return "general";
 };
 
