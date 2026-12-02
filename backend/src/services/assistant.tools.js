@@ -85,6 +85,10 @@ const visibleListingFilter = (extra = {}) => {
   return filter;
 };
 
+// Listings the assistant suggests buying: reserved ones are left out (they
+// can't be bought right now). Lookups of a named listing still find them.
+const buyableListingFilter = (extra = {}) => ({ ...visibleListingFilter(extra), is_reserved: { $ne: true } });
+
 const escapeRegex = (value = "") => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const SEARCH_STOPWORDS = new Set([
@@ -381,7 +385,7 @@ export const toolHandlers = {
       if (maxPrice !== undefined) extra.selling_price.$lte = maxPrice;
       if (minPrice !== undefined) extra.selling_price.$gte = minPrice;
     }
-    const filter = visibleListingFilter(extra);
+    const filter = buyableListingFilter(extra);
 
     if (tokens.length) {
       // Any token may match; results are ranked below so listings matching
@@ -502,7 +506,7 @@ export const toolHandlers = {
 
   getTrendingProducts: async (args) => {
     const limit = Math.min(Math.max(Number(args?.limit) || 6, 1), 12);
-    const products = await Product.find(visibleListingFilter())
+    const products = await Product.find(buyableListingFilter())
       .sort({ is_boosted: -1, views_count: -1, createdAt: -1 })
       .limit(limit)
       .select(LISTING_FIELDS)
@@ -536,7 +540,7 @@ export const toolHandlers = {
       if (remainingBudget <= 0) break;
       const category = normalizeCategory(cat);
       if (!category) continue;
-      const cheapest = await Product.findOne(visibleListingFilter({
+      const cheapest = await Product.findOne(buyableListingFilter({
         category,
         selling_price: { $lte: remainingBudget },
       })).sort({ selling_price: 1 }).select(LISTING_FIELDS).lean();

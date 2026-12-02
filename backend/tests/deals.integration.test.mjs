@@ -171,6 +171,91 @@ await test("two simultaneous undos never skip two stages", async () => {
   assert.notEqual(final.status, "negotiating", `final ${final.status} · ${results.map((r) => r.status).join(",")}`);
 });
 
+// Product.is_reserved is written fire-and-forget, so poll briefly.
+const reservedFlag = async (productId, expected) => {
+  const until = Date.now() + 2000;
+  let value;
+  while (Date.now() < until) {
+    value = (await Product.findById(productId).select("is_reserved").lean())?.is_reserved;
+    if (value === expected) return value;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  return value;
+};
+
+console.log("\nReserved listings");
+await test("confirming marks the listing reserved, undo releases it", async () => {
+  const { id, product } = await mkThread();
+  await deals.confirmDeal({ conversationId: id, userId: S, amount: 800 });
+  assert.equal(await reservedFlag(product._id, true), true);
+  await deals.revertDealStage({ conversationId: id, userId: S });
+  assert.equal(await reservedFlag(product._id, false), false);
+});
+await test("cancelling the reserved deal releases the listing", async () => {
+  const { id, product } = await mkThread();
+  await deals.confirmDeal({ conversationId: id, userId: S, amount: 800 });
+  assert.equal(await reservedFlag(product._id, true), true);
+  await deals.cancelDeal({ conversationId: id, userId: Bu, reason: "changed my mind" });
+  assert.equal(await reservedFlag(product._id, false), false);
+});
+await test("cancelling another buyer's negotiation keeps the reservation", async () => {
+  const { id, product } = await mkThread();
+  const other = await mkUser();
+  const conv2 = await Conversation.create({
+    product_id: product._id, seller_id: seller._id, buyer_id: other._id,
+    product_snapshot: { title: product.title, selling_price: 900 },
+  });
+  await deals.confirmDeal({ conversationId: id, userId: S, amount: 800 });
+  assert.equal(await reservedFlag(product._id, true), true);
+  await deals.cancelDeal({ conversationId: String(conv2._id), userId: String(other._id) });
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal((await Product.findById(product._id).lean()).is_reserved, true);
+});
+await test("a completed sale leaves the listing sold and not reserved", async () => {
+  const { id, product } = await mkThread();
+  await deals.confirmDeal({ conversationId: id, userId: S, amount: 800 });
+  await deals.schedulePickup({ conversationId: id, userId: S, date: tomorrow, location: "Library" });
+  await deals.confirmPayment({ conversationId: id, userId: S });
+  await deals.confirmItemReceived({ conversationId: id, userId: Bu });
+  const p = await Product.findById(product._id).lean();
+  assert.equal(p.status, "sold");
+  assert.equal(await reservedFlag(product._id, false), false);
+});
+await test("feed and search rank reserved listings last; rails skip them", async () => {
+  const productSvc = await import(B + "src/services/product.service.js");
+  const c2 = await Campus.create({ slug: "rsv", name: "Reserved U", short_name: "RSV", is_active: true });
+  const mk = (title, price, extra = {}) =>
+    Product.create({
+      seller_id: seller._id, campus_id: c2._id, title, description: "Works perfectly, barely used.",
+      category: "electronics", condition: "like_new", selling_price: price, original_price: 5000,
+      images: [{ url: "https://ik.imagekit.io/x/a.jpg", fileId: "f" }], status: "listed", payment_preference: "both",
+      pickup_address_snapshot: { address_line: "Gate", city: "V" },
+      is_boosted: true, boost_expires_at: new Date(Date.now() + 864e5), ...extra,
+    });
+  // Newest + cheapest is the reserved one, so it would lead every sort.
+  const avail = await mk("Lamp available", 900);
+  const reserved = await mk("Lamp reserved", 100, { is_reserved: true });
+  // A listing saved before the field existed must rank as available.
+  const legacy = await mk("Lamp legacy", 500);
+  await Product.collection.updateOne({ _id: legacy._id }, { $unset: { is_reserved: "" } });
+
+  for (const sort of ["recommended", "latest", "price_low", "price_high"]) {
+    const { data } = await productSvc.getAllProducts({ sort }, c2._id);
+    assert.equal(data.length, 3, sort);
+    assert.equal(String(data.at(-1)._id), String(reserved._id), `feed ${sort}: reserved last`);
+    assert.equal(data.at(-1).is_reserved, true, "flag sent to the card");
+  }
+  for (const sort of ["relevant", "latest", "price_low", "price_high"]) {
+    const { products } = await productSvc.searchProducts({ q: "lamp", sort }, c2._id);
+    assert.equal(products.length, 3, sort);
+    assert.equal(String(products.at(-1)._id), String(reserved._id), `search ${sort}: reserved last`);
+  }
+  const boosted = await productSvc.getBoostedProducts(c2._id);
+  assert.deepEqual(boosted.map((p) => String(p._id)).sort(), [String(avail._id), String(legacy._id)].sort());
+  const trending = await productSvc.getTrendingProducts(8, c2._id);
+  assert.ok(!trending.some((p) => String(p._id) === String(reserved._id)), "trending skips reserved");
+});
+
 await mongoose.disconnect();
 await mongod.stop();
 console.log(`\n${passed} passed, ${failed} failed`);

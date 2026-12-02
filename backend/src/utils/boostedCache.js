@@ -22,6 +22,7 @@ export const BOOSTED_RAIL_FIELDS = [
   "campus_id",
   "isGirlsOnly",
   "category",
+  "is_reserved",
 ];
 
 /** True when a Mongo update document touches any Boosted-rail field. */

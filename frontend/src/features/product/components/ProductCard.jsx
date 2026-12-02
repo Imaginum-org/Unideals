@@ -1,7 +1,7 @@
 import { memo, forwardRef, useState, useEffect, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { FaStar, FaCrown } from "react-icons/fa";
-import { Heart, ImageIcon } from "lucide-react";
+import { Heart, Hourglass, ImageIcon } from "lucide-react";
 import { useWishlist } from "../../../context/WishlistContext.jsx";
 import { useCampus } from "../../../context/CampusContext.jsx";
 import { ikCard, ikCardSrcSet } from "../../../utils/imageTransform.js";
@@ -199,6 +199,9 @@ const ProductCard = memo(
         (typeof seller_id === "object" && seller_id !== null ? seller_id._id : seller_id) || sellerInfo?._id || "",
       );
       const isOwnListing = Boolean(userDetails?._id && sellerIdStr && String(userDetails._id) === sellerIdStr);
+      // Held for one buyer by a confirmed deal. Feeds already rank these
+      // last; the card says so instead of offering a chat that can't buy it.
+      const isReserved = Boolean(product?.is_reserved);
       const openChat = () => {
         if (isOwnListing) {
           navigate(productPath(product));
@@ -406,22 +409,39 @@ ${tierStyles.cardShadow}
                 sizes="(min-width: 1024px) 320px, (min-width: 768px) 33vw, 50vw"
                 alt={title}
                 onError={handleImageError}
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-500
+                className={`absolute inset-0 w-full h-full object-cover transition-transform duration-500
 ease-[cubic-bezier(0.22,1,0.36,1)]
-group-hover:scale-[1.05]"
+group-hover:scale-[1.05]${isReserved ? " opacity-80 saturate-50" : ""}`}
               />
               )}
 
               {/* Hot deal: server-granted, time-boxed (see utils/hotDeal.js).
                   Top-left, opposite the wishlist heart. */}
-              {isHotDeal(product) && (
-                <HotDealChip className="pointer-events-none absolute left-2.5 top-2.5 z-20" />
+              {/* Reserved replaces the Hot deal tag in the same corner (text,
+                  never colour only; same amber as the product page badge). */}
+              {isReserved ? (
+                <span className="pointer-events-none absolute left-2.5 top-2.5 z-20 inline-flex select-none items-center gap-1.5 rounded-lg bg-white/95 px-2 py-1 text-[11px] font-semibold leading-none text-amber-700 shadow-sm ring-1 ring-amber-200 backdrop-blur-md sm:px-2.5 sm:text-[12px] dark:bg-zinc-900/90 dark:text-amber-400 dark:ring-amber-900/60">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+                  Reserved
+                </span>
+              ) : (
+                isHotDeal(product) && (
+                  <HotDealChip className="pointer-events-none absolute left-2.5 top-2.5 z-20" />
+                )
               )}
 
               {/* Chat with seller: centred pill that slides up over the
                   photo on hover (desktop); phones open the listing instead. */}
               {!preview && (
               <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex translate-y-4 scale-95 justify-center opacity-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:scale-100 group-focus-within:opacity-100">
+                {isReserved && !isOwnListing ? (
+                  // Not a button: clicking the card still opens the listing
+                  // (which explains the reservation), there's just no chat.
+                  <span className="flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-white/95 px-4 py-2 font-medium text-amber-700 shadow-[0_10px_24px_-10px_rgba(15,23,42,0.35)] ring-1 ring-amber-200 backdrop-blur-md dark:bg-zinc-900/90 dark:text-amber-400 dark:ring-amber-900/60">
+                    <Hourglass className="size-[1.05em]" aria-hidden="true" />
+                    <span>Reserved</span>
+                  </span>
+                ) : (
                 <button
                   type="button"
                   onClick={(e) => {
@@ -435,6 +455,7 @@ group-hover:scale-[1.05]"
                   <MdOutlineChatBubbleOutline className="size-[1.15em]" aria-hidden="true" />
                   <span>{isOwnListing ? "View listing" : "Chat with seller"}</span>
                 </button>
+                )}
               </div>
               )}
 

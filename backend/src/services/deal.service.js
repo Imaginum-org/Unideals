@@ -25,6 +25,7 @@ import {
   notifyDealCancelled,
   notifyDealEvent,
 } from "./notification.service.js";
+import { setProductReserved } from "./product.service.js";
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 
@@ -387,6 +388,8 @@ export const confirmDeal = async ({ conversationId, userId, amount }) => {
       ? OFFER_STATUS.ACCEPTED
       : OFFER_STATUS.PENDING;
   await deal.save();
+  // Feeds rank it last and rails skip it (fire-and-forget, not awaited).
+  setProductReserved(conversation.product_id, true);
 
   // Keep header snapshot in sync so the list shows reserved price.
   await Conversation.updateOne(
@@ -732,6 +735,7 @@ export const reportNoShow = async ({ conversationId, userId }) => {
     { returnDocument: "after" },
   );
   if (!updated) throw new AppError("This deal just changed. Refresh and try again.", 409);
+  setProductReserved(conversation.product_id, false);
 
   const other = role === "seller" ? "buyer" : "seller";
   await pushSystemMessage({
@@ -809,7 +813,7 @@ const finalizeDeal = async ({ conversation, deal, method, actorId = null }) => {
   // 15 days after this update.
   await Product.updateOne(
     { _id: conversation.product_id },
-    { $set: { status: PRODUCT_STATUS.SOLD, is_deleted: true } },
+    { $set: { status: PRODUCT_STATUS.SOLD, is_deleted: true, is_reserved: false } },
   );
 
   await pushSystemMessage({
@@ -966,6 +970,7 @@ export const runHandoverFollowups = async ({ now = new Date(), batch = 100 } = {
           { returnDocument: "after" },
         );
         if (!updated) continue;
+        setProductReserved(conversation.product_id, false);
         await pushSystemMessage({
           conversation,
           senderId: conversation.seller_id,
@@ -1084,6 +1089,7 @@ export const revertDealStage = async ({ conversationId, userId, from }) => {
 
   // Released reservation: the chat list shows the listing's real price again.
   if (rule.to === DEAL_STATUS.NEGOTIATING) {
+    setProductReserved(conversation.product_id, false);
     const product = await Product.findById(conversation.product_id).select("selling_price").lean();
     if (product?.selling_price != null) {
       await Conversation.updateOne(
@@ -1112,6 +1118,9 @@ export const cancelDeal = async ({ conversationId, userId, reason = "" }) => {
     throw new AppError("Completed deals cannot be cancelled", 400);
   }
   if (deal.status === DEAL_STATUS.CANCELLED) return deal;
+  // Only the deal holding the reservation releases it: cancelling another
+  // buyer's negotiation must not clear a live reservation.
+  const heldReservation = HANDOVER_STATUSES.includes(deal.status);
 
   deal.offer_history.forEach((o) => {
     if (o.status === OFFER_STATUS.PENDING) o.status = OFFER_STATUS.EXPIRED;
@@ -1121,6 +1130,7 @@ export const cancelDeal = async ({ conversationId, userId, reason = "" }) => {
   deal.cancelled_at = new Date();
   deal.cancellation_reason = String(reason || "").trim().slice(0, 300);
   await deal.save();
+  if (heldReservation) setProductReserved(conversation.product_id, false);
 
   await pushSystemMessage({
     conversation,

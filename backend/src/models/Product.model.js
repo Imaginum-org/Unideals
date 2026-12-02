@@ -279,6 +279,15 @@ const productSchema = new Schema(
       max: 2,
     },
 
+    // True while a confirmed deal holds this listing for one buyer. Copied
+    // from the Deal (the source of truth) by deal.service.js so feeds can
+    // rank reserved listings last and rails can skip them without a lookup.
+    // getSingleProduct still checks the Deal itself for the product page.
+    is_reserved: {
+      type: Boolean,
+      default: false,
+    },
+
     is_deleted: {
       type: Boolean,
       default: false,

@@ -8,8 +8,12 @@ import { DEAL_STATUS } from "../config/constants.js";
 import { buildPagination, escapeRegex, toPositiveInt } from "../utils/adminQuery.js";
 import { logAdminAction } from "./auditLog.service.js";
 import { campusIn, countScoped, dealScopeStages } from "./campusScope.service.js";
+import { setProductReserved } from "./product.service.js";
 
 const { ObjectId } = mongoose.Types;
+
+// Deal stages that hold a listing for one buyer (same as getProductReservation).
+const RESERVED_STATUSES = [DEAL_STATUS.DEAL_CONFIRMED, DEAL_STATUS.PICKUP_SCHEDULED, DEAL_STATUS.PAYMENT_CONFIRMED];
 
 const formatOrderId = (dealId) => {
   const str = String(dealId || "");
@@ -369,9 +373,23 @@ export const updateAdminOrderStatus = async (dealId, nextStatus, reason = "", ad
     updateFields.deal_confirmed_at = new Date();
   }
 
-  const updatedDeal = await Deal.findByIdAndUpdate(dealId, updateFields, { new: true }).lean();
-  if (!updatedDeal) {
+  // Pre-update copy: needed to tell whether this deal held the reservation.
+  const previousDeal = await Deal.findByIdAndUpdate(dealId, updateFields, { new: false }).lean();
+  if (!previousDeal) {
     throw new Error("Order not found");
+  }
+
+  // Keep the listing's reserved flag (feed ranking) in step when the
+  // override moves the deal into or out of a reserved stage. Background
+  // only: the admin response never waits on it.
+  const wasReserved = RESERVED_STATUSES.includes(previousDeal.status);
+  const isReserved = RESERVED_STATUSES.includes(targetStatus);
+  if (wasReserved !== isReserved) {
+    Conversation.findById(previousDeal.conversation_id)
+      .select("product_id")
+      .lean()
+      .then((c) => setProductReserved(c?.product_id, isReserved))
+      .catch(() => {});
   }
 
   try {

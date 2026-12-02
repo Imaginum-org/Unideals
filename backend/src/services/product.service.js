@@ -26,6 +26,11 @@ const FEED_PAGE_TTL_MS = 15 * 1000;
 const RANK_CLOCK_MS = 10 * 60 * 1000;
 const rankClock = () => new Date(Math.floor(Date.now() / RANK_CLOCK_MS) * RANK_CLOCK_MS);
 const PRICE_META_TTL_MS = 60 * 1000;
+// Sort key for "reserved listings go last": 1 when reserved, else 0.
+// Computed inside a scoring stage the feed and search already run (their
+// $sort is in-memory after scoring anyway), so it adds no query or stage,
+// and docs written before the field existed rank as available.
+const RESERVED_RANK = { $cond: [{ $eq: ["$is_reserved", true] }, 1, 0] };
 const cachedCount = (pipeline) =>
   feedMetaCache.memo(`count:${keyOf(pipeline)}`, COUNT_TTL_MS, async () => {
     const r = await Product.aggregate([...pipeline, { $count: "total" }]);
@@ -469,6 +474,9 @@ export const getBoostedProducts = async (campusId, viewerGender = null, viewerRo
     boost_expires_at: { $gt: now },
     is_deleted: false,
     status: PRODUCT_STATUS.LISTED,
+    // Reserved listings can't be bought right now, so they sit out the
+    // rail until the deal is cancelled. $ne also matches docs without it.
+    is_reserved: { $ne: true },
   };
   if (audience === "girls_only") {
     if (!canViewGirlsFeed(viewerGender, viewerRole)) throw girlsCornerError("GIRLS_CORNER_RESTRICTED");
@@ -631,6 +639,9 @@ export const getAllProducts = async (query, campusId, viewerGender = null, viewe
         hoursSinceCreated: {
           $divide: [{ $subtract: [now, "$createdAt"] }, 1000 * 60 * 60],
         },
+        // 1 = reserved for another buyer. First sort key below, so reserved
+        // listings always follow available ones, whatever the sort.
+        reservedRank: RESERVED_RANK,
       },
     },
     {
@@ -666,6 +677,7 @@ export const getAllProducts = async (query, campusId, viewerGender = null, viewe
   const safeSort = allowedSorts.includes(sort) ? sort : "recommended";
   const sortOptions = {
     recommended: {
+      reservedRank: 1,
       ...(typeof search === "string" && search.trim() ? { relevanceScore: -1 } : {}),
       score: -1,
       createdAt: -1,
@@ -675,17 +687,20 @@ export const getAllProducts = async (query, campusId, viewerGender = null, viewe
     // _id breaks ties: Mongo doesn't guarantee an order for equal keys, so
     // without it equal-scored listings could swap between page requests.
     latest: {
+      reservedRank: 1,
       createdAt: -1,
       _id: -1,
     },
 
     price_low: {
+      reservedRank: 1,
       selling_price: 1,
       createdAt: -1,
       _id: -1,
     },
 
     price_high: {
+      reservedRank: 1,
       selling_price: -1,
       createdAt: -1,
       _id: -1,
@@ -728,6 +743,7 @@ export const getAllProducts = async (query, campusId, viewerGender = null, viewe
         slug: 1,
         score: 1,
         isGirlsOnly: 1,
+        is_reserved: 1,
 
         "seller._id": 1,
         "seller.name": 1,
@@ -1043,6 +1059,26 @@ export const getProductReservation = async (productId) => {
   }
 };
 
+/**
+ * Copy a deal's reservation onto its listing (Product.is_reserved), which
+ * feeds rank on and rails filter on. Fire-and-forget: callers never await
+ * it, so deal actions don't wait on it; a failure only leaves the listing
+ * ranked as before. The Deal remains the source of truth, and the product
+ * page still checks it directly (getProductReservation).
+ */
+export const setProductReserved = (productId, reserved) => {
+  if (!productId) return;
+  Product.updateOne(
+    { _id: productId, is_reserved: reserved ? { $ne: true } : true },
+    { $set: { is_reserved: Boolean(reserved) } },
+  )
+    .then((r) => {
+      // Trending keeps its own 5-minute cache; refresh it only on a change.
+      if (r?.modifiedCount) trendingCache.clear();
+    })
+    .catch(() => {});
+};
+
 export const getSearchSuggestions = async (query, campusId, viewerGender = null, viewerRole = null) => {
   if (typeof query !== "string") return [];
   const sanitizedQuery = query.trim().slice(0, 100).toLowerCase();
@@ -1352,12 +1388,13 @@ export const searchProducts = async (queryOrOptions = {}, campusId, viewerGender
       },
     },
 
-    // RECENCY
+    // RECENCY (+ reserved rank, same rule as the feed)
     {
       $addFields: {
         hoursSinceCreated: {
           $divide: [{ $subtract: [now, "$createdAt"] }, 1000 * 60 * 60],
         },
+        reservedRank: RESERVED_RANK,
       },
     },
     {
@@ -1385,10 +1422,10 @@ export const searchProducts = async (queryOrOptions = {}, campusId, viewerGender
   const allowedSorts = ["relevant", "latest", "price_low", "price_high"];
   const safeSort = allowedSorts.includes(sort) ? sort : "relevant";
   const sortStage = {
-    relevant: { finalScore: -1, createdAt: -1, _id: -1 },
-    latest: { createdAt: -1, _id: -1 },
-    price_low: { selling_price: 1, createdAt: -1, _id: -1 },
-    price_high: { selling_price: -1, createdAt: -1, _id: -1 },
+    relevant: { reservedRank: 1, finalScore: -1, createdAt: -1, _id: -1 },
+    latest: { reservedRank: 1, createdAt: -1, _id: -1 },
+    price_low: { reservedRank: 1, selling_price: 1, createdAt: -1, _id: -1 },
+    price_high: { reservedRank: 1, selling_price: -1, createdAt: -1, _id: -1 },
   }[safeSort];
 
   pipeline.push({ $sort: sortStage });
@@ -1409,6 +1446,7 @@ export const searchProducts = async (queryOrOptions = {}, campusId, viewerGender
         hot_until: 1,
         status: 1,
         slug: 1,
+        is_reserved: 1,
       },
     },
   );
@@ -1464,6 +1502,8 @@ export const getTrendingProducts = async (limit = 8, campusId, viewerGender = nu
     campus_id: campusObjectId,
     is_deleted: false,
     status: PRODUCT_STATUS.LISTED,
+    // Reserved listings sit out Trending until the deal is cancelled.
+    is_reserved: { $ne: true },
   };
   if (!adminView) {
     filter.isGirlsOnly = { $ne: true };
@@ -1528,7 +1568,7 @@ export const getTrendingProducts = async (limit = 8, campusId, viewerGender = nu
 // the { seller_id, ... } index.
 const MY_PRODUCT_CARD_FIELDS =
   "title slug status category selling_price original_price views_count createdAt updatedAt " +
-  "attributes.color attributes.usage_duration is_boosted boost_expires_at boost_tier isGirlsOnly";
+  "attributes.color attributes.usage_duration is_boosted boost_expires_at boost_tier isGirlsOnly is_reserved";
 
 export const getUserProducts = async (userId) => {
   return await Product.find(
