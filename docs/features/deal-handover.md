@@ -44,6 +44,8 @@ For when the code can't be used, for example no network or a flat phone.
 | 30 min after a set time, or from the follow-up for a date-only meetup | Either side can tap "The buyer/seller didn't show up" (two taps). The deal is cancelled, the item is listed again, and the no-show is recorded on the deal. |
 | 6 days after the follow-up, with nothing done | The reservation ends and the item is listed again. If the seller had already confirmed payment (old flow), the deal completes instead. |
 
+"Listed again" means the listing drops its "Reserved" tag, takes its normal place in feeds and search again, and returns to Limited time deals and Trending if it qualifies. While a deal is reserved, other students see the item ranked last with the tag. See [reserved-listings.md](reserved-listings.md).
+
 **Rescheduling:** a reschedule resets these timers, clears a pending "mark as done" and any code lockout, and keeps the same code.
 
 ## Security and correctness

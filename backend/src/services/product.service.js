@@ -840,6 +840,9 @@ const HOUR_MS = 60 * 60 * 1000;
 const maybeMarkHot = async (product, viewsCount) => {
   try {
     if (product.hot_until) return null; // earned once, never re-granted
+    // A listing reserved for another buyer can't be bought right now, so it
+    // shouldn't be promoted (or use one of the campus's few hot slots).
+    if (product.is_reserved) return null;
     const ageMs = Date.now() - new Date(product.createdAt).getTime();
     if (ageMs > HOT_DEAL.QUALIFY_WINDOW_HOURS * HOUR_MS) return null;
     if (viewsCount < HOT_DEAL.MIN_UNIQUE_VIEWS) return null;
@@ -850,6 +853,8 @@ const maybeMarkHot = async (product, viewsCount) => {
       hot_until: { $gt: now },
       status: PRODUCT_STATUS.LISTED,
       is_deleted: false,
+      // A hot listing that got reserved frees its slot for an available one.
+      is_reserved: { $ne: true },
     });
     if (activeHot >= HOT_DEAL.MAX_PER_CAMPUS) return null;
 
@@ -878,7 +883,7 @@ export const recordProductView = async (
   const viewerCampusId = requireCampusId(campusId);
 
   const product = await Product.findOne({ _id: id })
-    .select("seller_id campus_id status is_deleted isGirlsOnly createdAt views_count hot_until")
+    .select("seller_id campus_id status is_deleted isGirlsOnly createdAt views_count hot_until is_reserved")
     .lean();
   if (!product || String(product.campus_id) !== String(viewerCampusId)) {
     throw new Error("Product not found");

@@ -45,6 +45,9 @@ import {
   getNotificationMeta,
 } from "../../features/notification/utils/notificationMeta.js";
 import { productPath } from "../../utils/productPath.js";
+import NightMartNavButton from "../../features/nightMart/components/NightMartNavButton.jsx";
+import NightMartIcon from "../../features/nightMart/components/NightMartIcon.jsx";
+import { useNightStatus } from "../../features/nightMart/hooks/useNightMart.js";
 
 const ProfileDropdown = ({
   userDetails,
@@ -69,6 +72,7 @@ const ProfileDropdown = ({
       { to: "/wishlist", icon: <IoIosHeartEmpty />, label: "Wishlist" },
       { to: "/achievements", icon: <LuTrophy />, label: "Achievements" },
       { to: "/chat", icon: <FiMessageSquare />, label: "Messages" },
+      { to: "/night", icon: <NightMartIcon className="h-[1em] w-[1em]" />, label: "Night Mart" },
       { to: "/notification", icon: <LuBell />, label: "Notifications" },
     ],
     [
@@ -644,6 +648,9 @@ const Header = () => {
   const notifRef = useRef(null);
   // Live chat unread badge (same unread counters the chat list renders).
   const chatBadge = useChatUnread(isLoggedIn);
+  // Night Mart 🌙 entry: a green dot on the navbar button while it's open.
+  const { status: nightStatus } = useNightStatus({ enabled: isLoggedIn });
+  const nightLive = Boolean(nightStatus?.enabled && nightStatus?.isOpen);
   const [showMsg, setShowMsg] = useState(false);
   const [msgItems, setMsgItems] = useState([]);
   const [msgLoading, setMsgLoading] = useState(false);
@@ -1373,6 +1380,7 @@ const Header = () => {
                 >
                   <CiSearch size={22} className="text-[#090A0B] dark:text-neutral-300" />
                 </button>
+              <NightMartNavButton compact live={nightLive} />
               <ThemeToggle size="sm" />
               {isLoggedIn && (
                 <button
@@ -2010,6 +2018,8 @@ lg:pr-24"
                       className="mr-1 hidden h-6 w-px bg-[#dbdde0] md:block dark:bg-neutral-800"
                     />
 
+                    <NightMartNavButton live={nightLive} />
+
                     <ThemeToggle />
 
                     <div className="relative shrink-0" ref={notifRef}>
@@ -2143,6 +2153,7 @@ lg:pr-24"
               ) : (
                 <>
                   <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+                    <NightMartNavButton className="hidden md:inline-flex" />
                     <ThemeToggle className="mr-1 sm:mr-2" />
 
                     <button

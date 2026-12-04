@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Conversation from "../models/conversation.model.js";
 import Deal from "../models/deal.model.js";
 import Product from "../models/Product.model.js";
+import NightPost from "../models/NightPost.model.js";
 import User from "../models/User.model.js";
 import { DEAL_STATUS, OFFER_STATUS, PRODUCT_STATUS } from "../config/constants.js";
 import { AppError } from "../utils/appError.js";
@@ -123,15 +124,25 @@ export const getConversationById = async (conversationId, userId = null) => {
   const conversation = await Conversation.findById(conversationId)
     .populate("buyer_id", "name avatar subscription role is_college_verified")
     .populate("seller_id", "name avatar subscription role is_college_verified")
-    .populate(
-      "product_id",
-      "title selling_price images status is_negotiable pickup_address_snapshot seller_id",
-    )
     .lean();
   // Participant check so this stays safe if ever mounted on a route.
   if (conversation && userId) assertParticipant(conversation, userId);
   if (!conversation) return conversation;
-  const deal = await Deal.findOne({ conversation_id: conversation._id }).lean();
+  const isNight = conversation.kind === "night";
+  // Night chats keep the NightPost id in product_id: never populate it as a Product.
+  if (!isNight) {
+    await Conversation.populate(conversation, {
+      path: "product_id",
+      select: "title selling_price images status is_negotiable pickup_address_snapshot seller_id",
+    });
+  }
+  // Night Mart 🌙 chats: product_id holds the NightPost id and there is no Deal.
+  const [deal, nightPost] = await Promise.all([
+    isNight ? null : Deal.findOne({ conversation_id: conversation._id }).lean(),
+    isNight
+      ? NightPost.findById(conversation.product_id).select("status remaining quantity expires_at meet_point type").lean()
+      : null,
+  ]);
   const me = userId ? String(userId) : null;
   const isBuyer = me
     ? String(conversation.buyer_id?._id || conversation.buyer_id) === me
@@ -148,6 +159,25 @@ export const getConversationById = async (conversationId, userId = null) => {
         : conversation.unread_count?.seller || 0
       : 0,
     deal: deal || null,
+    ...(isNight
+      ? {
+          product_id: null,
+          night: {
+            ...conversation.night,
+            post_id: String(conversation.product_id),
+            post: nightPost
+              ? {
+                  status: nightPost.status,
+                  remaining: nightPost.remaining,
+                  quantity: nightPost.quantity,
+                  expires_at: nightPost.expires_at,
+                  meet_point: nightPost.meet_point,
+                  type: nightPost.type,
+                }
+              : null,
+          },
+        }
+      : {}),
   };
 };
 
@@ -216,7 +246,7 @@ export const getUserConversations = async ({
   // People are needed for every row (Pro ranking + name search); products
   // and deals only for the page actually returned (see below).
   let rows = await Conversation.find({ $and: and })
-    .select("buyer_id seller_id product_id product_snapshot last_message last_message_type last_activity_at unread_count createdAt updatedAt")
+    .select("kind night buyer_id seller_id product_id product_snapshot last_message last_message_type last_activity_at unread_count createdAt updatedAt")
     .populate("buyer_id", "name avatar subscription role is_college_verified")
     .populate("seller_id", "name avatar subscription role is_college_verified")
     .sort({ last_activity_at: -1 })
@@ -260,8 +290,10 @@ export const getUserConversations = async ({
 
   // Listings + deal status for this page only, in two batched queries (was:
   // a product populate and a deal lookup for up to 200 rows per request).
-  const pageProductIds = [...new Set(pageRows.map((r) => r.product_id && String(r.product_id)).filter(Boolean))];
-  const pageIds = pageRows.map((r) => r._id);
+  const pageProductIds = [
+    ...new Set(pageRows.filter((r) => r.kind !== "night").map((r) => r.product_id && String(r.product_id)).filter(Boolean)),
+  ];
+  const pageIds = pageRows.filter((r) => r.kind !== "night").map((r) => r._id);
   const [pageProducts, deals] = await Promise.all([
     pageProductIds.length
       ? Product.find({ _id: { $in: pageProductIds } }, { images: { $slice: 1 } })
@@ -273,7 +305,7 @@ export const getUserConversations = async ({
       : [],
   ]);
   const productById = new Map(pageProducts.map((p) => [String(p._id), p]));
-  for (const r of pageRows) r.product_id = (r.product_id && productById.get(String(r.product_id))) || null;
+  for (const r of pageRows) r.product_id = (r.kind !== "night" && r.product_id && productById.get(String(r.product_id))) || null;
   const dealByConv = new Map(deals.map((d) => [String(d.conversation_id), d]));
 
   const data = pageRows.map((r) => {
@@ -321,8 +353,27 @@ export const getUserConversations = async ({
       last_message_type: r.last_message_type,
       last_activity_at: r.last_activity_at,
       unread,
-      dealStatus: deal?.status || "negotiating",
+      dealStatus:
+        r.kind === "night"
+          ? r.night?.status === "done"
+            ? "completed"
+            : r.night?.status === "cancelled"
+              ? "cancelled"
+              : "negotiating"
+          : deal?.status || "negotiating",
       dealPrice: deal?.current_price ?? r.product_snapshot?.selling_price,
+      kind: r.kind || "product",
+      night:
+        r.kind === "night"
+          ? {
+              post_type: r.night?.post_type,
+              status: r.night?.status || "open",
+              hostel_code: r.night?.hostel_code,
+              night_key: r.night?.night_key,
+              cash_amount: r.night?.cash_amount ?? null,
+              read_only_after: r.night?.read_only_after || null,
+            }
+          : null,
       updatedAt: r.updatedAt,
       createdAt: r.createdAt,
     };

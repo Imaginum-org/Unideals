@@ -127,6 +127,24 @@ await test("unlisting removes the tag", async () => {
   await svc.unlistProduct(String(p._id), String(seller._id));
   assert.equal((await Product.findById(p._id)).hot_until, undefined);
 });
+await test("a reserved listing never becomes hot", async () => {
+  await Product.updateMany({ hot_until: { $exists: true } }, { $unset: { hot_until: "" } }); // free the slot
+  const p = await mkProduct(seller, { is_reserved: true });
+  let r;
+  for (let i = 0; i < 4; i++) r = await view(p, { visitorId: `rsv${i}`.padEnd(20, "x"), userAgent: UA });
+  assert.equal(r.hot_until, null);
+});
+await test("a hot listing that gets reserved frees its campus slot", async () => {
+  await Product.updateMany({ hot_until: { $exists: true } }, { $unset: { hot_until: "" } });
+  const first = await mkProduct(seller);
+  for (let i = 0; i < 3; i++) await view(first, { visitorId: `fa${i}`.padEnd(20, "x"), userAgent: UA });
+  assert.ok((await Product.findById(first._id)).hot_until, "first is hot");
+  await Product.updateOne({ _id: first._id }, { $set: { is_reserved: true } });
+  const second = await mkProduct(seller);
+  let r;
+  for (let i = 0; i < 3; i++) r = await view(second, { visitorId: `fb${i}`.padEnd(20, "x"), userAgent: UA });
+  assert.ok(r.hot_until, "the freed slot goes to an available listing");
+});
 
 console.log("\nProduct URLs");
 await test("detail resolves by slug and by legacy id", async () => {

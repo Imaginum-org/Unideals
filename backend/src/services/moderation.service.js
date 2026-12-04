@@ -2,6 +2,9 @@ import mongoose from "mongoose";
 import Product from "../models/Product.model.js";
 import User from "../models/User.model.js";
 import Report from "../models/Report.model.js";
+import NightPost from "../models/NightPost.model.js";
+import { NIGHT_POST_STATUS } from "../config/nightMart.js";
+import { moderateNightPost, reinstateNightPostAfterDismiss } from "./hostel.service.js";
 import { PRODUCT_STATUS, REPORT_STATUS, USER_STATUS } from "../config/constants.js";
 import * as adminProductService from "./admin.product.service.js";
 import * as adminUserService from "./admin.user.service.js";
@@ -172,7 +175,7 @@ export const runBulk = async (ids, handler) => {
  */
 export const closeReports = async ({ targetId, targetModel, outcome, adminNote = null, actor }) => {
   if (!ObjectId.isValid(targetId)) throw httpError("Invalid target id");
-  if (!["Product", "User", "Support"].includes(targetModel)) throw httpError("Invalid target model");
+  if (!["Product", "User", "Support", "NightPost"].includes(targetModel)) throw httpError("Invalid target model");
 
   const match = { target_id: new ObjectId(targetId), target_model: targetModel, status: REPORT_STATUS.PENDING };
   const pending = await Report.find(match).select("reporter_id").lean();
@@ -214,6 +217,18 @@ export const closeReports = async ({ targetId, targetModel, outcome, adminNote =
     }
   }
 
+  if (targetModel === "NightPost") {
+    // Night Mart 🌙: upheld → the post stays down; unfounded → a post hidden
+    // by reports comes back if its night isn't over.
+    const post = await NightPost.findById(targetId).select("title status").lean();
+    targetLabel = post?.title || null;
+    if (post && outcome === "resolved" && post.status === NIGHT_POST_STATUS.OPEN) {
+      await moderateNightPost(post._id, "hide").catch(() => {});
+    } else if (post && outcome === "dismissed") {
+      await reinstateNightPostAfterDismiss(post._id);
+    }
+  }
+
   const reporterIds = [...new Set(pending.map((r) => r.reporter_id && String(r.reporter_id)).filter(Boolean))];
   await Promise.allSettled(
     reporterIds.map((reporterId) => notifyReporterOutcome({ reporterId, targetModel, targetLabel, outcome })),
@@ -227,7 +242,7 @@ export const closeReports = async ({ targetId, targetModel, outcome, adminNote =
  */
 export const getTargetReports = async ({ targetId, targetModel, includeClosed = false }) => {
   if (!ObjectId.isValid(targetId)) throw httpError("Invalid target id");
-  if (!["Product", "User", "Support"].includes(targetModel)) throw httpError("Invalid target model");
+  if (!["Product", "User", "Support", "NightPost"].includes(targetModel)) throw httpError("Invalid target model");
 
   const match = { target_id: new ObjectId(targetId), target_model: targetModel };
   if (!includeClosed) match.status = REPORT_STATUS.PENDING;

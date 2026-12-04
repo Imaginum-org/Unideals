@@ -92,6 +92,10 @@ export const REPORT_REASONS = Object.freeze({
   WRONG_CATEGORY: "wrong_category",
   SOLD_OR_UNAVAILABLE: "sold_or_unavailable",
   FAKE_GENDER_GIRLS_CORNER: "fake_gender_girls_corner",
+  // Night Mart 🌙
+  NOT_IN_BLOCK: "not_in_block",
+  NIGHT_SCAM: "night_scam",
+  PRICE_GOUGING: "price_gouging",
   OTHER: "other",
 });
 
@@ -237,6 +241,9 @@ export const REPORT_REASON_LABELS = {
   wrong_category: "Wrong Category",
   sold_or_unavailable: "Item Already Sold or Unavailable",
   fake_gender_girls_corner: "Fake gender to access Girls Corner",
+  not_in_block: "Not actually in this block",
+  night_scam: "Scam: didn't pay, didn't deliver, fake payment or didn't return",
+  price_gouging: "Way overpriced",
   other: "Other",
 };
 

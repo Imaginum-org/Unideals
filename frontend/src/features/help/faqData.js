@@ -51,7 +51,7 @@ export const FAQ_CATEGORIES = [
       },
       {
         q: "What does “Reserved” mean?",
-        a: "The seller has confirmed a deal with another buyer and is holding the item for them. If that deal falls through, the item becomes available again automatically.",
+        a: "The seller has confirmed a deal with another buyer and is holding the item for them. You'll still see it, marked Reserved, after the available listings, and you can save it. If that deal falls through, the item becomes available again automatically.",
       },
       {
         q: "What is a “Hot deal”?",
@@ -245,6 +245,33 @@ export const FAQ_CATEGORIES = [
       {
         q: "How do I list something only for girls?",
         a: "Turn on “Girls Corner” when listing an item. Some categories, such as Beauty or Women's Fashion, are girls-only automatically.",
+      },
+    ],
+  },
+  {
+    id: "night-mart",
+    title: "Night Mart",
+    icon: "moon",
+    questions: [
+      {
+        q: "What is Night Mart?",
+        a: "A late-night market inside your hostel block. After the gates close you can post what you have (Maggi, a kettle, a charger), ask for what you need, or swap cash for UPI with people in your own block. It only opens at night, at the times your campus sets.",
+      },
+      {
+        q: "Who can see my Night Mart posts?",
+        a: "Only students who live in your block. Your posts show your first name, the meet point and (if you turn it on) your floor. Room numbers, phone numbers and your last name are never shown.",
+      },
+      {
+        q: "Can I change my hostel block?",
+        a: "You pick your block once, and you can fix a mistake once in the first 24 hours. After that it's locked. If you move rooms, send a block-change request with your hostel ID or allotment slip from Settings → Night Mart.",
+      },
+      {
+        q: "How do cash ⇄ UPI swaps work?",
+        a: "Post how much cash you need (or have), between your campus's limits, in ₹10 steps. Swaps are exact, with no fee. Meet in person, count the notes together and check the money arrived in your bank app before handing over cash. Screenshots can be faked. Cash swaps need the college-verified tick.",
+      },
+      {
+        q: "What can't I post on Night Mart?",
+        a: "Anything against hostel rules: alcohol, cigarettes, vapes, drugs, medicines and exam papers. These posts are blocked, and repeated attempts earn a strike. Three strikes in 30 days pause Night Mart for you for 7 days.",
       },
     ],
   },

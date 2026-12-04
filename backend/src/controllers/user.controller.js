@@ -194,6 +194,14 @@ export const updateUserProfile = async (req, res) => {
       }
       updateData.campus_id = campus._id;
 
+      // Night Mart 🌙: a hostel block on another campus no longer applies.
+      try {
+        const { clearHostelIfOtherCampus } = await import("../services/nightMart.service.js");
+        await clearHostelIfOtherCampus(userId, campus._id);
+      } catch (e) {
+        console.error("[NightMart] hostel check after campus change failed:", e?.message);
+      }
+
       try {
         const Product = (await import("../models/Product.model.js")).default;
         const result = await Product.updateMany(

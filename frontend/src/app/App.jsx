@@ -28,6 +28,7 @@ const PROTECTED_PREFIXES = [
   "/notification",
   "/upload",
   "/productlisted",
+  "/night",
 ];
 
 const isProtectedPath = (pathname = "") =>

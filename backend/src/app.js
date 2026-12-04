@@ -28,6 +28,7 @@ import dealRouter from "./routes/deal.route.js";
 import orderRouter from "./routes/order.routes.js";
 import notificationRouter from "./routes/notification.routes.js";
 import reviewRouter from "./routes/review.routes.js";
+import nightMartRouter from "./routes/nightMart.routes.js";
 import { verifyOrigin } from "./middlewares/csrf.middleware.js";
 import { buildListingsSitemap } from "./services/sitemap.service.js";
 import { requestMetrics } from "./middlewares/requestMetrics.middleware.js";
@@ -277,6 +278,7 @@ app.use("/api/deals", dealRouter);
 app.use("/api/orders", orderRouter);
 app.use("/api/notifications", notificationRouter);
 app.use("/api/reviews", reviewRouter);
+app.use("/api/night", nightMartRouter);
 
 // If no route matches
 app.use((req, res) => {

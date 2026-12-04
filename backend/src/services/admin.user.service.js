@@ -11,6 +11,7 @@ import {
 import { notifyRoleAssigned, notifyUser } from "./notification.service.js";
 import GenderIdCard from "../models/GenderIdCard.model.js";
 import { deleteIdCard } from "./genderRequest.service.js";
+import { clearHostelIfGenderIneligible } from "./nightMart.service.js";
 import { campusMatch, withCampusScope } from "./campusScope.service.js";
 
 const { ObjectId } = mongoose.Types;
@@ -382,6 +383,10 @@ export const reviewGenderChangeRequest = async (userId, action, note = null) => 
   user.genderChangeRequest.reviewNote = null;
   await user.save();
   await deleteIdCard(user._id);
+  // Night Mart 🌙: a block they can no longer live in is cleared (re-pick free).
+  await clearHostelIfGenderIneligible(user._id, next).catch((error) =>
+    console.error("[NightMart] hostel check after gender change failed:", error?.message),
+  );
   notifyUser({
     userId: user._id,
     type: "moderation",

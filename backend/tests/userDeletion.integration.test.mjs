@@ -209,6 +209,29 @@ await test("deleting a support person also removes their custom access", async (
   assert.equal((await call(support, "GET", "/access")).status, 401, "their session is gone");
 });
 
+await test("deleting a buyer frees the listing they had reserved", async () => {
+  const buyer = await mkUser("user", "Rai");
+  const lamp = oid();
+  const conv = oid();
+  await Product.collection.insertOne({
+    _id: lamp, title: "Lamp", status: "listed", is_deleted: false, is_reserved: true,
+    seller_id: other._id, category: "others", images: [], createdAt: now,
+  });
+  await Conversation.collection.insertOne({ _id: conv, product_id: lamp, seller_id: other._id, buyer_id: buyer._id, createdAt: now });
+  await Deal.collection.insertOne({ _id: oid(), conversation_id: conv, current_price: 200, status: "pickup_scheduled", createdAt: now });
+
+  assert.equal((await call(admin, "DELETE", `/users/${buyer._id}`, { confirmEmail: buyer.email })).status, 200);
+  // Released in the background: poll briefly.
+  let flag;
+  for (let i = 0; i < 50; i++) {
+    flag = (await Product.findById(lamp).lean())?.is_reserved;
+    if (flag === false) break;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  assert.equal(flag, false, "Olive's lamp is available again");
+  assert.ok(await Product.exists({ _id: lamp }), "the seller's listing itself stays");
+});
+
 server.close();
 await mongoose.disconnect();
 await mongod.stop();

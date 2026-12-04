@@ -13,6 +13,7 @@ import {
   PRODUCT_STATUS,
 } from "../config/constants.js";
 import { AppError } from "../utils/appError.js";
+import { nightError } from "../utils/nightMart.js";
 import { emitToConversation, emitToUser } from "../utils/socket.js";
 import {
   notifyNewOffer,
@@ -51,10 +52,13 @@ const loadConversation = async (conversationId) => {
   if (!conversation || !conversation.is_active) {
     throw new AppError("Conversation not found", 404);
   }
+  // Night Mart 🌙 chats have no deal (Done / Cancel live in /api/night).
+  if (conversation.kind === "night") throw nightError("NOT_A_PRODUCT_CHAT");
   return conversation;
 };
 
 export const ensureDeal = async (conversation) => {
+  if (conversation?.kind === "night") throw nightError("NOT_A_PRODUCT_CHAT");
   let deal = await Deal.findOne({ conversation_id: conversation._id });
   if (deal) return deal;
   const price = Number(conversation.product_snapshot?.selling_price || 0);

@@ -9,6 +9,8 @@
     "start": "node server.js",
     "prod": "NODE_ENV=production node server.js",
     "seed:campuses": "node src/seeds/campuses.seed.js",
+    "seed:hostels": "node src/seeds/hostels.seed.js",
+    "night:test-mode": "node scripts/nightMartTestMode.mjs",
     "check": "node scripts/check-syntax.mjs",
     "indexes": "node scripts/indexes.mjs",
     "test": "node scripts/run-tests.mjs",
@@ -34,7 +36,8 @@
     "test:labs": "node tests/labs.integration.test.mjs",
     "test:college": "node tests/collegeVerification.integration.test.mjs",
     "test:performance": "node tests/performance.integration.test.mjs",
-    "test:seo": "node tests/seo.integration.test.mjs"
+    "test:seo": "node tests/seo.integration.test.mjs",
+    "test:night-mart": "node tests/nightMart.integration.test.mjs"
   },
   "keywords": [
     "nodejs",

@@ -701,7 +701,8 @@ const ProductDescription = () => {
               <div className={cn(CARD, FLUSH_ON_PHONE, "p-4 max-lg:order-2 max-sm:border-t-0 sm:p-6")}>
                 {/* Badges */}
                 <div className="flex flex-wrap items-center gap-2">
-                  {isHotDeal(product) && <HotDealChip size="md" />}
+                  {/* Same rule as the card: no "Hot deal" on a reserved item. */}
+                  {isHotDeal(product) && !reservedByOther && <HotDealChip size="md" />}
                   {product?.category && (
                     <Link to={`/category/${product.category}`} className="transition-opacity hover:opacity-80">
                       <Chip tone="accent">{categoryLabel}</Chip>

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useTheme } from "../../../context/ThemeContext.jsx";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { refreshChatUnread } from "../../../services/chatUnread.js";
 import VerifiedTick from "../../../components/common/VerifiedTick.jsx";
@@ -37,6 +38,9 @@ import ConversationCard from "../components/ConversationCard.jsx";
 import MessageBubble from "../components/MessageBubble.jsx";
 import DealProgress from "../components/DealProgress.jsx";
 import ReportUserModal from "../components/ReportUserModal.jsx";
+import NightDealBar from "../../nightMart/components/NightDealBar.jsx";
+import NightReportDialog from "../../nightMart/components/NightReportDialog.jsx";
+import { getNightThreadState } from "../../nightMart/utils/nightThread.js";
 import VoiceRecorder from "../components/VoiceRecorder.jsx";
 import { uploadVoice, voiceSupported } from "../utils/voice.js";
 import { CHAT_IMAGE_ACCEPT, isChatImageFile, prepareChatImage, readImageSize, uploadChatImage } from "../utils/chatImage.js";
@@ -322,9 +326,15 @@ const ChatPanel = ({ embedded = false }) => {
   const dayScanRef = useRef(false);
   const lastScanRef = useRef(0);
   const [stickyDay, setStickyDay] = useState("");
-  // True while the matching in-flow day sticker is itself on screen, the
-  // floating pill hides then (WhatsApp behaviour) to avoid doubling.
-  const hasDeal = Boolean(deal);
+  // Night Mart 🌙 chats: no Deal; the NightDealBar takes the deal card's place.
+  const isNightThread = detail?.kind === "night";
+  const nightThreadRef = useRef(false);
+  nightThreadRef.current = isNightThread;
+  // A night chat keeps Night Mart's look: dark while it's open, then back
+  // to the student's own theme (their saved choice is never changed).
+  const { forceDark } = useTheme();
+  useLayoutEffect(() => (isNightThread ? forceDark() : undefined), [isNightThread, forceDark]);
+  const hasDeal = Boolean(deal) || isNightThread;
   useEffect(() => {
     const el = dealBarRef.current;
     if (!hasDeal || !el) {
@@ -348,6 +358,8 @@ const ChatPanel = ({ embedded = false }) => {
     return () => ro.disconnect();
   }, [hasDeal, selectedId]);
 
+  // True while the matching in-flow day sticker is itself on screen, the
+  // floating pill hides then (WhatsApp behaviour) to avoid doubling.
   const [stickyHidden, setStickyHidden] = useState(true);
   const stickyHiddenRef = useRef(true);
 
@@ -593,7 +605,7 @@ const ChatPanel = ({ embedded = false }) => {
         setDetail(d);
         setDeal(
           d?.deal ||
-            (await chatApi.fetchDeal(id, { signal }).catch(() => null)),
+            (d?.kind === "night" ? null : await chatApi.fetchDeal(id, { signal }).catch(() => null)),
         );
         setMessages(m.messages);
         setHasMore(m.hasMore);
@@ -640,7 +652,7 @@ const ChatPanel = ({ embedded = false }) => {
         // read) on rendered messages are picked up too, plus the deal.
         const [m, d] = await Promise.all([
           chatApi.fetchMessages(selectedId, { limit: 50 }),
-          chatApi.fetchDeal(selectedId).catch(() => null),
+          nightThreadRef.current ? null : chatApi.fetchDeal(selectedId).catch(() => null),
         ]);
         setMessages((prev) => mergeThreadMessages(prev, m.messages));
         if (d) setDeal(d);
@@ -825,6 +837,14 @@ const ChatPanel = ({ embedded = false }) => {
     conversationId: selectedId,
     onMessage: handleSocketMessage,
     onDeal: handleSocketDeal,
+    onNightThread: (state) => {
+      if (!state?.conversationId) return;
+      setDetail((prev) =>
+        prev && String(prev._id) === String(state.conversationId)
+          ? { ...prev, night: { ...prev.night, ...getNightThreadState(state) } }
+          : prev,
+      );
+    },
     onDelivered: handleSocketDelivered,
     onRead: handleSocketRead,
     onReaction: handleSocketReaction,
@@ -1128,6 +1148,12 @@ const ChatPanel = ({ embedded = false }) => {
   const [reportOpen, setReportOpen] = useState(false);
   const [reportBusy, setReportBusy] = useState(false);
   const [reportProductOpen, setReportProductOpen] = useState(false);
+  // Night Mart 🌙: "Report listing" reports the night post instead.
+  const [nightReportPost, setNightReportPost] = useState(null);
+  const openListingReport = () =>
+    detail?.kind === "night"
+      ? setNightReportPost({ _id: detail.night?.post_id || detail.product_id, title: detail.product_snapshot?.title || "this post" })
+      : setReportProductOpen(true);
   const [reportProductBusy, setReportProductBusy] = useState(false);
   // Quote-reply draft + jump highlight.
   const [replyingTo, setReplyingTo] = useState(null);
@@ -1267,6 +1293,9 @@ const ChatPanel = ({ embedded = false }) => {
   );
 
   const product = detail?.product_id || detail?.product || {};
+  const nightReadOnly = Boolean(
+    isNightThread && detail?.night?.read_only_after && new Date(detail.night.read_only_after) < new Date(),
+  );
   const productTitle = product?.title || detail?.product_snapshot?.title || "Product";
   const productImg = product?.images?.[0]?.url || product?.images?.[0] || detail?.product_snapshot?.image || "/logo.svg";
   const headerPrice = product?.selling_price ?? detail?.product_snapshot?.selling_price ?? deal?.current_price ?? 0;
@@ -1302,6 +1331,7 @@ const ChatPanel = ({ embedded = false }) => {
   const hasOffers = (deal?.offer_history?.length || 0) > 0;
   const showOfferHint = Boolean(
     selectedId &&
+      !isNightThread &&
       deal &&
       negotiable &&
       !hasOffers &&
@@ -1544,14 +1574,18 @@ const ChatPanel = ({ embedded = false }) => {
     },
     {
       cmd: "/product-report",
-      label: "Report listing",
-      hint: "Fake, misleading or prohibited item",
+      label: isNightThread ? "Report post" : "Report listing",
+      hint: isNightThread ? "Scam, overpriced or not allowed in hostels" : "Fake, misleading or prohibited item",
       icon: Flag,
       tone: "bg-amber-50 text-amber-600 ring-amber-100 dark:bg-amber-950/30 dark:text-amber-400 dark:ring-amber-900/40",
-      run: () => setReportProductOpen(true),
+      run: openListingReport,
     },
   ];
-  const SLASH_COMMANDS = ALL_COMMANDS.filter((c) => (!c.roles || c.roles.includes(role)) && (!c.when || c.when()));
+  // Night chats have no listing, offers or pickup spots.
+  const NIGHT_HIDDEN_COMMANDS = new Set(["/offer", "/spot", "/listing", "/meet"]);
+  const SLASH_COMMANDS = ALL_COMMANDS.filter(
+    (c) => (!c.roles || c.roles.includes(role)) && (!c.when || c.when()) && !(isNightThread && NIGHT_HIDDEN_COMMANDS.has(c.cmd)),
+  );
   const slashWord = /^\/[\w-]*$/.test(chatInput) ? chatInput.toLowerCase() : null;
   // Prefix match, or loose match ignoring dashes ("/report" finds both).
   const slashMatches =
@@ -1758,6 +1792,11 @@ const ChatPanel = ({ embedded = false }) => {
                   >
                     <ChevronLeft className="h-6 w-6" />
                   </button>
+                  {isNightThread ? (
+                    <Link to="/night" className="grid size-9 shrink-0 place-items-center rounded-lg bg-indigo-50 text-[18px] dark:bg-indigo-500/15" title="Night Mart">
+                      <span aria-hidden="true">🌙</span>
+                    </Link>
+                  ) : (
                   <Link to={productPath(product?._id ? product : detail?.product_id || "")} className="shrink-0" title="View listing">
                     <img
                       src={typeof productImg === "string" ? productImg : "/logo.svg"}
@@ -1768,6 +1807,7 @@ const ChatPanel = ({ embedded = false }) => {
                       className="size-9 rounded-lg border border-black/5 bg-white object-cover dark:border-white/10"
                     />
                   </Link>
+                  )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[14px] font-semibold leading-tight text-slate-900 dark:text-white">{productTitle}</p>
                     <p className="flex min-w-0 items-center gap-1.5 text-[12px] leading-tight text-slate-500 dark:text-zinc-400">
@@ -1814,11 +1854,12 @@ const ChatPanel = ({ embedded = false }) => {
                       >
                         <Link
                           role="menuitem"
-                          to={productPath(product?._id ? product : detail?.product_id || "")}
+                          to={isNightThread ? "/night" : productPath(product?._id ? product : detail?.product_id || "")}
                           className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-slate-700 hover:bg-neutral-100 dark:text-zinc-200 dark:hover:bg-white/5"
                         >
-                          <ExternalLink className="h-4 w-4 text-slate-400" /> View listing
+                          <ExternalLink className="h-4 w-4 text-slate-400" /> {isNightThread ? "Open Night Mart" : "View listing"}
                         </Link>
+                        {!isNightThread && (
                         <button
                           role="menuitem"
                           type="button"
@@ -1831,6 +1872,7 @@ const ChatPanel = ({ embedded = false }) => {
                           <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${dealOpen ? "rotate-180" : ""}`} />
                           {dealOpen ? "Collapse deal card" : "Expand deal card"}
                         </button>
+                        )}
                         {deal && !["completed", "cancelled", "negotiating"].includes(deal.status) && (
                           <button
                             role="menuitem"
@@ -1851,11 +1893,11 @@ const ChatPanel = ({ embedded = false }) => {
                           type="button"
                           onClick={() => {
                             setMenuOpen(false);
-                            setReportProductOpen(true);
+                            openListingReport();
                           }}
                           className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] text-slate-700 hover:bg-neutral-100 dark:text-zinc-200 dark:hover:bg-white/5"
                         >
-                          <Flag className="h-4 w-4 text-amber-500" /> Report listing
+                          <Flag className="h-4 w-4 text-amber-500" /> {isNightThread ? "Report post" : "Report listing"}
                         </button>
                         <button
                           role="menuitem"
@@ -1931,8 +1973,31 @@ const ChatPanel = ({ embedded = false }) => {
                   }
                 }}
               >
+              {/* Night Mart 🌙 bar, in the deal card's place */}
+              {isNightThread && (
+                <div ref={dealBarRef} className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col px-3 pt-2.5 lg:px-6">
+                  <div className="pointer-events-auto mx-auto w-full max-w-3xl">
+                    <NightDealBar
+                      conversation={detail}
+                      meId={me}
+                      onChanged={async (state) => {
+                        if (state) setDetail((prev) => (prev ? { ...prev, night: { ...prev.night, ...getNightThreadState(state) } } : prev));
+                        try {
+                          const fresh = await chatApi.fetchConversation(selectedId);
+                          if (fresh && String(fresh._id) === String(selectedId)) setDetail(fresh);
+                        } catch {
+                          // keep the optimistic state
+                        }
+                        catchUp(selectedId);
+                        scheduleList();
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
               {/* Deal card, floating over the thread */}
-              {deal && (
+              {deal && !isNightThread && (
                 <div ref={dealBarRef} className="pointer-events-none absolute inset-0 z-20 flex flex-col px-3 pb-3 pt-2.5 lg:px-6">
                   <div className="no-scrollbar pointer-events-auto mx-auto max-h-full w-full max-w-3xl overflow-y-auto rounded-2xl">
                     <DealProgress
@@ -2118,8 +2183,13 @@ const ChatPanel = ({ embedded = false }) => {
                 </button>
               )}
 
+              {isNightThread && nightReadOnly && (
+                <p className="border-t border-neutral-200/80 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-[13px] text-slate-500 lg:border-0 lg:bg-transparent dark:border-neutral-800 dark:bg-[#16181B]/95 dark:text-zinc-400 lg:dark:bg-transparent">
+                  This night chat has closed. You can still read it and report it.
+                </p>
+              )}
               {/* Composer */}
-              <div className="border-t border-neutral-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:border-0 lg:bg-transparent lg:px-6 lg:pb-4 lg:backdrop-blur-none dark:border-neutral-800 dark:bg-[#16181B]/95 lg:dark:bg-transparent">
+              <div className={`${isNightThread && nightReadOnly ? "hidden " : ""}border-t border-neutral-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:border-0 lg:bg-transparent lg:px-6 lg:pb-4 lg:backdrop-blur-none dark:border-neutral-800 dark:bg-[#16181B]/95 lg:dark:bg-transparent`}>
                 <div className="relative mx-auto max-w-3xl lg:rounded-2xl lg:border lg:border-neutral-200/80 lg:bg-white lg:shadow-[0_8px_30px_-12px_rgba(15,23,42,0.18)] lg:dark:border-neutral-800 lg:dark:bg-[#1A1D20]">
                   {slashOpen && (
                     <div className="absolute inset-x-3 bottom-full z-30 mb-2 overflow-hidden rounded-xl border border-neutral-200/80 bg-white shadow-[0_16px_40px_-16px_rgba(15,23,42,0.3)] lg:inset-x-0 dark:border-neutral-800 dark:bg-[#1A1D20]">
@@ -2324,6 +2394,7 @@ const ChatPanel = ({ embedded = false }) => {
                       >
                         <ImagePlus size={19} />
                       </button>
+                      {!isNightThread && (
                       <button
                         ref={rupeeBtnRef}
                         type="button"
@@ -2348,6 +2419,7 @@ const ChatPanel = ({ embedded = false }) => {
                       >
                         ₹
                       </button>
+                      )}
                       <div className="flex min-w-0 flex-1 items-end rounded-[20px] bg-neutral-100 px-3.5 py-2 focus-within:ring-2 focus-within:ring-[var(--accent-ring)] dark:bg-white/5">
                         <textarea
                           ref={composerRef}
@@ -2529,6 +2601,7 @@ const ChatPanel = ({ embedded = false }) => {
         onClose={() => setReportOpen(false)}
         onSubmit={handleReportSubmit}
       />
+      <NightReportDialog post={nightReportPost} onClose={() => setNightReportPost(null)} />
       <ReportUserModal
         open={reportProductOpen}
         title={productTitle}

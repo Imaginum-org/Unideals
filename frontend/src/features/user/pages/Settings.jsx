@@ -11,6 +11,7 @@ import {
   MessageCircle,
   Mail,
   MapPin,
+  Moon,
   Palette,
   Phone,
   Plus,
@@ -47,8 +48,9 @@ import CollegeVerification from "../components/CollegeVerification.jsx";
 import ButtonLoader from "../../../components/ui/ButtonLoader.jsx";
 import VerifiedTick from "../../../components/common/VerifiedTick.jsx";
 import AppearanceSettings from "../components/AppearanceSettings.jsx";
+import HostelSettingsCard from "../../nightMart/components/HostelSettingsCard.jsx";
 
-const tabs = ["Profile", "Security", "Pickup Spots", "Chat", "Appearance", "College email"];
+const tabs = ["Profile", "Security", "Pickup Spots", "Chat", "Appearance", "College email", "Night Mart"];
 
 // Section nav: what each section is for (shown in the sidebar + as the
 // section subtitle).
@@ -59,6 +61,7 @@ const SECTION_META = {
   Chat: { icon: MessageCircle, hint: "Read receipts, typing and wallpaper" },
   Appearance: { icon: Palette, hint: "Theme for this device" },
   "College email": { icon: BadgeCheck, hint: "Get the verified tick so buyers know you're a real student." },
+  "Night Mart": { icon: Moon, hint: "Your hostel block, floor and late-night alerts" },
 };
 
 const formatMemberSince = (date) => {
@@ -908,6 +911,12 @@ function Settings() {
       )}
 
       {activeTab === "Appearance" && <AppearanceSettings gender={userDetails?.gender} />}
+
+      {activeTab === "Night Mart" && (
+        <Panel title="Hostel block" description="Night Mart only shows posts from the block you live in.">
+          <HostelSettingsCard />
+        </Panel>
+      )}
 
       {activeTab === "College email" && (
         <div className="flex flex-col gap-4 sm:gap-5">

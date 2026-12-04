@@ -70,20 +70,38 @@ export const ThemeProvider = ({ children }) => {
     return () => mq.removeEventListener?.("change", onChange);
   }, []);
 
-  const darkMode = theme === "dark" || (theme === "system" && osDark);
+  const preferDark = theme === "dark" || (theme === "system" && osDark);
+  // Sections that are always dark (Night Mart 🌙) hold a "force dark" lock
+  // while mounted. The saved preference is untouched, so leaving the
+  // section restores whatever theme the student picked.
+  const [forcedDark, setForcedDark] = useState(0);
+  const darkMode = preferDark || forcedDark > 0;
 
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("dark", darkMode);
     TINT_CLASSES.forEach((c) => root.classList.remove(c));
-    if (FEMALE_ONLY_THEMES.includes(theme)) root.classList.add(`theme-${theme}`);
+    if (FEMALE_ONLY_THEMES.includes(theme) && !forcedDark) root.classList.add(`theme-${theme}`);
     try {
       localStorage.setItem(STORAGE_KEY, theme);
       if (theme !== "dark" && theme !== "system") localStorage.setItem(LAST_LIGHT_KEY, theme);
     } catch {
       // private mode: in-memory only
     }
-  }, [theme, darkMode]);
+  }, [theme, darkMode, forcedDark]);
+
+  // Returns a release function. Adds the class right away (before paint)
+  // so the forced-dark section never flashes light.
+  const forceDark = useCallback(() => {
+    document.documentElement.classList.add("dark");
+    setForcedDark((n) => n + 1);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      setForcedDark((n) => Math.max(0, n - 1));
+    };
+  }, []);
 
   const setTheme = useCallback((next, event) => {
     if (!THEMES.includes(next)) return;
@@ -102,12 +120,15 @@ export const ThemeProvider = ({ children }) => {
       } catch {
         // ignore
       }
-      setTheme(darkMode ? lastLight : "dark", event);
+      setTheme(preferDark ? lastLight : "dark", event);
     },
-    [darkMode, setTheme],
+    [preferDark, setTheme],
   );
 
-  const value = useMemo(() => ({ theme, setTheme, darkMode, toggleDarkMode }), [theme, setTheme, darkMode, toggleDarkMode]);
+  const value = useMemo(
+    () => ({ theme, setTheme, darkMode, toggleDarkMode, forceDark, forcedDark: forcedDark > 0 }),
+    [theme, setTheme, darkMode, toggleDarkMode, forceDark, forcedDark],
+  );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };

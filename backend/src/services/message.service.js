@@ -12,6 +12,7 @@ import { AppError } from "../utils/appError.js";
 import { emitToConversation, emitToUser } from "../utils/socket.js";
 import { screenText, BLOCKED_PLACEHOLDER } from "../utils/profanity.js";
 import { notifyNewMessage } from "./notification.service.js";
+import { nightError } from "../utils/nightMart.js";
 
 /** Strip flagged originals before anything reaches a client. */
 const toClientMessage = (doc) => {
@@ -89,6 +90,13 @@ const fileAutoReport = async ({ conversation, senderId, receiverId, excerpt }) =
   } catch {
     // moderation queue writes must never break chat
   }
+};
+
+// Night Mart 🌙 chats turn read-only after the night ends + grace hours.
+const assertWritable = (conversation, now = new Date()) => {
+  if (conversation?.kind !== "night") return;
+  const until = conversation.night?.read_only_after;
+  if (until && new Date(until) < now) throw nightError("NIGHT_CHAT_CLOSED");
 };
 
 const assertParticipant = (conversation, userId) => {
@@ -179,6 +187,7 @@ export const sendTextMessage = async ({ conversationId, senderId, text, replyTo 
     throw new AppError("Conversation not found", 404);
   }
   assertParticipant(conversation, senderId);
+  assertWritable(conversation);
   const receiverId = otherPartyOf(conversation, senderId);
 
   // Quote target must be a real message inside THIS conversation,
@@ -354,6 +363,7 @@ export const sendImageMessage = async ({ conversationId, senderId, publicId, ver
   const conversation = await Conversation.findById(conversationId);
   if (!conversation || !conversation.is_active) throw new AppError("Conversation not found", 404);
   assertParticipant(conversation, senderId);
+  assertWritable(conversation);
   const receiverId = otherPartyOf(conversation, senderId);
   const replyToId = await resolveReplyTo(conversation, replyTo);
 
@@ -473,6 +483,7 @@ export const sendVoiceMessage = async ({ conversationId, senderId, fileId, durat
     throw new AppError("Conversation not found", 404);
   }
   assertParticipant(conversation, senderId);
+  assertWritable(conversation);
   const receiverId = otherPartyOf(conversation, senderId);
   if (await Message.exists({ "audio.file_id": fileId })) {
     throw new AppError("This voice note was already sent", 409);

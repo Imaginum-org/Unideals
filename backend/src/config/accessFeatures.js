@@ -18,6 +18,7 @@ export const ACCESS_FEATURES = [
   { key: "campuses", label: "Campuses", description: "Campus directory", manage: "Create, edit, pause and delete campuses" },
   { key: "reports", label: "Reports", description: "Report queue and chat evidence", manage: "Resolve and dismiss reports" },
   { key: "genderRequests", label: "Gender requests", description: "Pending gender-change approvals", manage: "Approve or reject requests" },
+  { key: "nightMart", label: "Night Mart", description: "Hostel blocks, night settings, block-change requests and night posts", manage: "Edit blocks and night settings, open/close Night Mart, approve block changes, hide posts and pause students" },
   { key: "notifications", label: "Push notifications", description: "Sent and scheduled notifications", manage: "Send, schedule and cancel notifications" },
   { key: "auditLog", label: "Audit log", description: "Every staff action", manage: null },
   { key: "systemStatus", label: "Service status", description: "API and dependency health", manage: null },
@@ -50,5 +51,6 @@ export const CAMPUS_SCOPED_SECTIONS = [
   "campuses",
   "reports",
   "genderRequests",
+  "nightMart",
   "notifications",
 ];

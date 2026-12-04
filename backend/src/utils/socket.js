@@ -55,6 +55,28 @@ export const emitToCampus = (campusId, event, payload) => {
   }
 };
 
+export const emitToRoom = (room, event, payload) => {
+  try {
+    ioInstance?.to(room)?.emit(event, payload);
+  } catch {
+    // ignore
+  }
+};
+
+// Removes every socket of a user from rooms whose name starts with `prefix`
+// (e.g. Night Mart feed rooms after their block changes). Best-effort.
+export const leaveRoomsByPrefix = async (userId, prefix) => {
+  try {
+    if (!ioInstance) return;
+    const sockets = await ioInstance.in(`user:${userId}`).fetchSockets();
+    for (const s of sockets) {
+      for (const room of s.rooms) if (room.startsWith(prefix)) s.leave(room);
+    }
+  } catch {
+    // ignore
+  }
+};
+
 export const emitToAll = (event, payload) => {
   try {
     ioInstance?.to("broadcast:all")?.emit(event, payload);

@@ -52,6 +52,7 @@ Run these from `backend/` with production `MONGO_URL` set. All of them are idemp
 | First deploy | `node src/seeds/plans.seed.js`: sanity-checks the plan catalog |
 | Upgrading a DB from before the notification retention change | `node scripts/migrateNotificationExpiry.js` (see [notifications.md §9](../architecture/notifications.md#9-deploying-this-version)) |
 | Upgrading a DB from before Girls Corner | `MONGODB_URI=... node scripts/backfillGirlsCorner.js` (this script reads `MONGODB_URI`, not `MONGO_URL`) |
+| Upgrading a DB from before reserved listings (Dec 2026) | `node scripts/backfillReservedListings.js`: flags listings held by a live deal so feeds rank them last and the rails skip them (see [reserved-listings.md](../features/reserved-listings.md#upgrading-a-database-one-time-backfill)) |
 
 ## 5. Go-live checklist
 

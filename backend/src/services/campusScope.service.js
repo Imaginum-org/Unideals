@@ -4,6 +4,7 @@ import Product from "../models/Product.model.js";
 import Report from "../models/Report.model.js";
 import Deal from "../models/deal.model.js";
 import Conversation from "../models/conversation.model.js";
+import NightPost from "../models/NightPost.model.js";
 
 /**
  * Campus limits for support staff.
@@ -68,6 +69,7 @@ export const reportScopeStages = (scope) =>
   scope
     ? [
         { $lookup: { from: Product.collection.name, localField: "target_id", foreignField: "_id", pipeline: campusOnly, as: "_sp" } },
+        { $lookup: { from: NightPost.collection.name, localField: "target_id", foreignField: "_id", pipeline: campusOnly, as: "_sn" } },
         {
           $addFields: {
             _suid: {
@@ -87,10 +89,11 @@ export const reportScopeStages = (scope) =>
             $or: [
               { target_model: "Product", "_sp.campus_id": campusIn(scope) },
               { target_model: { $in: ["User", "Support"] }, "_su.campus_id": campusIn(scope) },
+              { target_model: "NightPost", "_sn.campus_id": campusIn(scope) },
             ],
           },
         },
-        { $project: { _sp: 0, _su: 0, _suid: 0 } },
+        { $project: { _sp: 0, _su: 0, _sn: 0, _suid: 0 } },
       ]
     : [];
 
@@ -122,6 +125,7 @@ export const isReportTargetInScope = async (scope, targetId, targetModel) => {
   if (!validId(targetId)) return false;
   if (targetModel === "Product") return isProductInScope(scope, targetId);
   if (targetModel === "User") return isUserInScope(scope, targetId);
+  if (targetModel === "NightPost") return Boolean(await NightPost.exists({ _id: targetId, campus_id: campusIn(scope) }));
   if (targetModel === "Support") {
     const ticket = await Report.findOne({ target_id: targetId, target_model: "Support" }).select("reporter_id").lean();
     return Boolean(ticket?.reporter_id) && isUserInScope(scope, ticket.reporter_id);

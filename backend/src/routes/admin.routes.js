@@ -80,6 +80,19 @@ import {
   updateCampusSchema,
 } from "../validations/campus.validation.js";
 import { validate } from "../middlewares/validation.middleware.js";
+import * as nightAdmin from "../controllers/admin.nightMart.controller.js";
+import {
+  bulkHostelsSchema,
+  createHostelSchema,
+  moderateNightPostSchema,
+  nightBanSchema,
+  nightOverrideSchema,
+  nightSettingsSchema,
+  repickSchema,
+  reviewHostelRequestSchema,
+  setUserHostelSchema,
+  updateHostelSchema,
+} from "../validations/hostel.validation.js";
 import {
   adminCreateNotification,
   adminGetStats,
@@ -277,6 +290,30 @@ router.patch(
   requireInScope("user"),
   reviewGenderChangeRequest,
 );
+
+// Night Mart 🌙: hostels per campus, night settings, block-change requests,
+// students' blocks/pauses and night posts. Campus-limited staff only reach
+// their campuses (route checks + the service re-checks every record).
+const nightView = [auth, requireAccess("nightMart", "view")];
+const nightManage = [auth, requireAccess("nightMart", "manage")];
+const campusParam = requireInScope("campus", (req) => req.params.campusId);
+router.get("/night-mart/campuses/:campusId/hostels", ...nightView, campusParam, nightAdmin.listHostels);
+router.post("/night-mart/campuses/:campusId/hostels", ...nightManage, campusParam, validate(createHostelSchema), nightAdmin.createHostel);
+router.post("/night-mart/campuses/:campusId/hostels/bulk", ...nightManage, campusParam, validate(bulkHostelsSchema), nightAdmin.bulkCreateHostels);
+router.patch("/night-mart/hostels/:hostelId", ...nightManage, validate(updateHostelSchema), nightAdmin.updateHostel);
+router.delete("/night-mart/hostels/:hostelId", ...nightManage, nightAdmin.deleteHostel);
+router.get("/night-mart/campuses/:campusId/settings", ...nightView, campusParam, nightAdmin.getSettings);
+router.patch("/night-mart/campuses/:campusId/settings", ...nightManage, campusParam, validate(nightSettingsSchema), nightAdmin.updateSettings);
+router.post("/night-mart/campuses/:campusId/override", ...nightManage, campusParam, validate(nightOverrideSchema), nightAdmin.setOverride);
+router.post("/night-mart/campuses/:campusId/repick", ...nightManage, campusParam, validate(repickSchema), nightAdmin.setRepick);
+router.get("/hostel-requests", ...nightView, nightAdmin.listRequests);
+router.get("/hostel-requests/:id/proof", ...nightView, requireInScope("user"), nightAdmin.getRequestProof);
+router.patch("/hostel-requests/:id", ...nightManage, requireInScope("user"), validate(reviewHostelRequestSchema), nightAdmin.reviewRequest);
+router.get("/users/:id/night-mart", ...nightView, requireInScope("user"), nightAdmin.getUserNight);
+router.patch("/users/:id/hostel", ...nightManage, requireInScope("user"), validate(setUserHostelSchema), nightAdmin.setUserHostel);
+router.patch("/users/:id/night-ban", ...nightManage, requireInScope("user"), validate(nightBanSchema), nightAdmin.setUserNightBan);
+router.get("/night-mart/posts", ...nightView, nightAdmin.listPosts);
+router.patch("/night-mart/posts/:postId", ...nightManage, validate(moderateNightPostSchema), nightAdmin.moderatePost);
 
 // Products
 // List — both roles

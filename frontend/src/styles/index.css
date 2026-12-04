@@ -742,6 +742,87 @@
   --accent-soft: rgba(236, 72, 153, 0.14);
   --accent-soft-strong: rgba(236, 72, 153, 0.24);
 }
+
+/* ── Night Mart 🌙: a separate, always-dark section. NightLayout puts
+   .night-mode (with .dark) on <html> while it's open, so sheets, selects
+   and toasts rendered in portals pick up the night palette too. Declared
+   after .girls-mode so the night accent wins inside Night Mart. ── */
+/* Same brand blue and component shapes as the rest of Unideals; only the
+   surfaces turn night-navy (#12162A where dark mode uses #1A1D20). */
+.night-mode,
+.dark.night-mode {
+  --accent: #3838ec;
+  --accent-hover: #2f2fd9;
+  --accent-text: #a5b0ff;
+  --accent-soft: rgba(109, 109, 245, 0.16);
+  --accent-soft-strong: rgba(109, 109, 245, 0.26);
+  --accent-ring: rgba(56, 56, 236, 0.5);
+  --select-bg: #1a1f38;
+  --select-menu-bg: #12162a;
+  --select-border: #2a3256;
+  --select-option-hover: rgba(56, 56, 236, 0.22);
+  --select-option-hover-text: #c3c9ff;
+  --night-surface: #12162a;
+  color-scheme: dark;
+}
+.night-mode body {
+  background-color: #070a16;
+}
+/* html.… outranks Tailwind's `dark:` utilities, which are emitted later. */
+html.night-mode .night-sheet {
+  background-color: var(--night-surface);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+@keyframes night-twinkle {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.night-twinkle { animation: night-twinkle 4s ease-in-out infinite; }
+
+/* Night Mart moon scene (NightHeroArt) and the navbar glyph. SVG parts use
+   transform-box: fill-box so each rotates/scales around its own shape. */
+@keyframes nm-rock { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(4deg); } }
+@keyframes nm-swing { 0%, 100% { transform: rotate(7deg); } 50% { transform: rotate(-7deg); } }
+@keyframes nm-glow { 0%, 100% { transform: scale(1); opacity: 0.75; } 50% { transform: scale(1.1); opacity: 1; } }
+@keyframes nm-sparkle { 0%, 100% { transform: scale(0.55) rotate(0deg); opacity: 0.35; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+@keyframes nm-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes nm-flicker { 0%, 42%, 58%, 100% { opacity: 1; } 47%, 53% { opacity: 0.25; } }
+@keyframes nm-shoot {
+  0% { transform: translate(0, 0); opacity: 0; }
+  3% { opacity: 1; }
+  14% { transform: translate(-260px, 120px); opacity: 0; }
+  100% { transform: translate(-260px, 120px); opacity: 0; }
+}
+.nm-svg-part { transform-box: fill-box; }
+.nm-rock { transform-origin: 50% 50%; animation: nm-rock 9s ease-in-out infinite; }
+.nm-swing { transform-origin: 50% 0%; animation: nm-swing 3.8s ease-in-out infinite; }
+.nm-glow { transform-origin: 50% 50%; animation: nm-glow 5s ease-in-out infinite; }
+.nm-sparkle { transform-origin: 50% 50%; animation: nm-sparkle 3.2s ease-in-out infinite; }
+.nm-bob { animation: nm-bob 5s ease-in-out infinite; }
+.nm-flicker { animation: nm-flicker 7s ease-in-out infinite; }
+.nm-shoot { animation: nm-shoot 9s ease-out infinite; }
+/* Navbar glyph: idle twinkle, a small tilt on hover. */
+.nm-glyph .nm-glyph-moon { transform-box: fill-box; transform-origin: 50% 50%; transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.group:hover .nm-glyph .nm-glyph-moon { transform: rotate(-8deg) scale(1.04); }
+.nm-glyph .nm-glyph-star { transform-box: fill-box; transform-origin: 50% 50%; animation: nm-sparkle 2.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .night-twinkle,
+  .nm-rock,
+  .nm-swing,
+  .nm-glow,
+  .nm-sparkle,
+  .nm-bob,
+  .nm-flicker,
+  .nm-glyph .nm-glyph-star { animation: none; }
+  .nm-shoot { display: none; }
+}
+/* Night cards: on a narrow card (2-up on phones) the type badge uses its
+   short label, so "Cash ⇄ UPI" never runs into the timer chip. */
+.nm-badge-short { display: none; }
+@container (max-width: 210px) {
+  .nm-badge-long { display: none; }
+  .nm-badge-short { display: inline; }
+}
 @keyframes browse-shimmer {
   100% { transform: translateX(100%); }
 }

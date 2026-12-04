@@ -34,6 +34,7 @@ const ConversationCard = ({ conv, selected, onClick }) => {
   const img = typeof rawImg === "string" && rawImg ? rawImg : userdp;
   const title = product?.title || conv?.product_snapshot?.title || "Product";
   const isGirls = Boolean(conv?.product_snapshot?.isGirlsOnly);
+  const isNight = conv?.kind === "night"; // Night Mart 🌙 chat
   const pro = isProTier(other?.subscription);
   const name = formatName(other?.name);
   const photo = avatarUrl(other?.avatar);
@@ -54,14 +55,20 @@ const ConversationCard = ({ conv, selected, onClick }) => {
     >
       {selected && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-[var(--accent)]" />}
       <span className="relative shrink-0">
-        <img
-          src={img}
-          alt=""
-          loading="lazy"
-          width={44}
-          height={44}
-          className="size-11 rounded-lg border border-black/5 bg-white object-cover lg:size-10 dark:border-white/10"
-        />
+        {isNight ? (
+          <span aria-hidden="true" className="grid size-11 place-items-center rounded-lg bg-indigo-50 text-[20px] lg:size-10 dark:bg-indigo-500/15">
+            🌙
+          </span>
+        ) : (
+          <img
+            src={img}
+            alt=""
+            loading="lazy"
+            width={44}
+            height={44}
+            className="size-11 rounded-lg border border-black/5 bg-white object-cover lg:size-10 dark:border-white/10"
+          />
+        )}
         <span
           className={`absolute -bottom-1 -right-1 grid size-5 place-items-center overflow-hidden rounded-full text-[9px] font-bold ring-2 ${
             selected ? "ring-[#EEEEFD] dark:ring-[#1E1F35]" : "ring-white dark:ring-[#16181B]"
@@ -75,6 +82,7 @@ const ConversationCard = ({ conv, selected, onClick }) => {
         <span className="flex items-baseline justify-between gap-2">
           <span className={`truncate text-[14px] leading-5 lg:text-[13.5px] ${hasUnread ? "font-semibold" : "font-medium"} text-slate-900 dark:text-white`}>
             {isGirls ? "🌸 " : ""}
+            {isNight ? <span className="sr-only">Night Mart: </span> : null}
             {title}
           </span>
           <span

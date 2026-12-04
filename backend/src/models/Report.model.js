@@ -29,7 +29,7 @@ const reportSchema = new Schema(
     target_model: {
       type: String,
       required: true,
-      enum: ["Product", "User", "Support"],
+      enum: ["Product", "User", "Support", "NightPost"],
     },
 
     reason: {

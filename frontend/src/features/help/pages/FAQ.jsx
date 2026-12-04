@@ -8,6 +8,7 @@ import {
   Handshake,
   LifeBuoy,
   MessageSquareText,
+  Moon,
   Rocket,
   Search,
   ShieldCheck,
@@ -33,6 +34,7 @@ const ICONS = {
   crown: Crown,
   trophy: Trophy,
   flower: Flower2,
+  moon: Moon,
   user: User,
 };
 

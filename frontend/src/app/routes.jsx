@@ -90,6 +90,12 @@ const ContactUs = page(() => import("../features/user/pages/ContactUs.jsx"));
 const FAQ = page(() => import("../features/help/pages/FAQ.jsx"));
 const VideoGuides = page(() => import("../features/help/pages/VideoGuides.jsx"));
 const Rentals = page(() => import("../features/rentals/pages/Rentals.jsx"));
+// Night Mart 🌙 is its own section (own header/tabs, always dark).
+const NightLayout = page(() => import("../features/nightMart/layout/NightLayout.jsx"));
+const NightMart = page(() => import("../features/nightMart/pages/NightMart.jsx"));
+const NightPostPage = page(() => import("../features/nightMart/pages/NightPostPage.jsx"));
+const NightMine = page(() => import("../features/nightMart/pages/NightMine.jsx"));
+const NightNewPost = page(() => import("../features/nightMart/pages/NightNewPost.jsx"));
 const Termscondition = page(() => import("../features/user/pages/Termscondition.jsx"));
 const PrivacyPolicy = page(() => import("../features/legal/pages/PrivacyPolicy.jsx"));
 const Chat = page(() => import("../features/chat/pages/Chat.jsx"));
@@ -126,6 +132,10 @@ const PREFETCH_TABLE = [
   ["/faq", FAQ],
   ["/guides", VideoGuides],
   ["/rentals", Rentals],
+  ["/night/post/", NightPostPage],
+  ["/night/mine", NightMine],
+  ["/night/new", NightNewPost],
+  ["/night", NightMart],
 ];
 
 /** Start downloading the JS for the page at `pathname` (no-op if cached). */
@@ -136,6 +146,8 @@ export const prefetchRoute = (pathname = "") => {
       : PREFETCH_TABLE.find(([prefix]) => pathname.startsWith(prefix));
   const load = hit && loaderByComponent.get(hit[1]);
   if (load) load().catch(() => {});
+  // Night pages render inside their own layout chunk: warm it too.
+  if (pathname.startsWith("/night")) loaderByComponent.get(NightLayout)?.().catch(() => {});
 };
 
 /** Pages most sessions visit next — warmed once the browser is idle. */
@@ -180,6 +192,13 @@ export default function AppRoutes() {
 
         {/* PROTECTED WITH HEADER */}
         <Route element={<ProtectedLayout />}>
+          {/* Night Mart: separate section with its own night header. */}
+          <Route element={<NightLayout />}>
+            <Route path="/night" element={<NightMart />} />
+            <Route path="/night/mine" element={<NightMine />} />
+            <Route path="/night/new" element={<NightNewPost />} />
+            <Route path="/night/post/:postId" element={<NightPostPage />} />
+          </Route>
           <Route element={<MainLayout />}>
             <Route path="/profile" element={<ProfileOverview />} />
             <Route

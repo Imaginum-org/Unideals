@@ -1,4 +1,4 @@
-import { Bell, Megaphone, MessageSquare, Package, PartyPopper, ShieldAlert, Tag, TrendingDown } from "lucide-react";
+import { Bell, Megaphone, MessageSquare, Moon, Package, PartyPopper, ShieldAlert, Tag, TrendingDown } from "lucide-react";
 
 // One place that maps a notification to its icon, colours and label, shared
 // by the header dropdown and the /notification inbox.
@@ -57,6 +57,13 @@ const META = {
     iconColor: "text-rose-500",
     dotColor: "bg-rose-500",
   },
+  night_mart: {
+    Icon: Moon,
+    label: "Night Mart",
+    tone: "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-300",
+    iconColor: "text-indigo-500",
+    dotColor: "bg-indigo-500",
+  },
   general: {
     Icon: Bell,
     label: "Update",
@@ -77,6 +84,7 @@ const kindFromLabel = (type = "") => {
   if (t.includes("ANNOUNCE")) return "announcement";
   if (t.includes("MODERAT") || t.includes("FLAG")) return "moderation";
   if (t.includes("WELCOME")) return "welcome";
+  if (t.includes("NIGHT")) return "night_mart";
   return "general";
 };
 

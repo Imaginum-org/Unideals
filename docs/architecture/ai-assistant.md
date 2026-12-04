@@ -326,12 +326,12 @@ Per request it also gets:
 
 | Tool | Reads | Notes |
 | --- | --- | --- |
-| `searchProducts` | Products | Regex per token over title, brand, category and description; 80 candidates re-scored in JS |
+| `searchProducts` | Products | Regex per token over title, brand, category and description; 80 candidates re-scored in JS. Skips reserved listings |
 | `getProductDetails` | Products | By id or slug |
 | `estimateFairPrice` | Products | Median, low and high of matching asking prices |
-| `getTrendingProducts` | Products | Boosted first, then views, then newest |
+| `getTrendingProducts` | Products | Boosted first, then views, then newest. Skips reserved listings |
 | `compareTwoProducts` | Products | Returns both items |
-| `getBudgetBundle` | Products | Cheapest item per category within the budget |
+| `getBudgetBundle` | Products | Cheapest item per category within the budget. Skips reserved listings |
 | `generateListingDraft` | none | Template draft |
 | `getInspectionChecklist`, `getSafetyTips` | none | Static lists |
 | `getPlatformGuide` | `STEP_BY_STEP_GUIDES` | How-to steps |

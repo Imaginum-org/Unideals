@@ -27,6 +27,7 @@ export const useChatSocket = ({
   onStatus,
   onListUpdate,
   onReaction,
+  onNightThread,
   enabled = true,
 }) => {
   const socketRef = useRef(null);
@@ -41,6 +42,7 @@ export const useChatSocket = ({
     onStatus,
     onListUpdate,
     onReaction,
+    onNightThread,
   };
 
   // Shared connection + stable listeners for the lifetime of the chat page.
@@ -57,6 +59,8 @@ export const useChatSocket = ({
     const listeners = {
       "message:new": (msg) => handlersRef.current.onMessage?.(msg),
       "deal:updated": ({ deal } = {}) => handlersRef.current.onDeal?.(deal),
+      // Night Mart 🌙 chats: Done / Cancel / No-show from either side.
+      "night:thread": (state) => handlersRef.current.onNightThread?.(state),
       "message:delivered": (info) => handlersRef.current.onDelivered?.(info),
       "message:read": (info) => handlersRef.current.onRead?.(info),
       "message:reaction": (info) => handlersRef.current.onReaction?.(info),

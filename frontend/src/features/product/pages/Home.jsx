@@ -24,6 +24,7 @@ import { useCampus } from "../../../context/CampusContext.jsx";
 import { useGirlsMode } from "../../../context/GirlsModeContext.jsx";
 import GirlsEntryPill from "../../../components/ui/GirlsEntryPill.jsx";
 import HomeHero from "../components/home/HomeHero.jsx";
+import NightMartBanner from "../../nightMart/components/NightMartBanner.jsx";
 import DealsHeading from "../components/home/DealsHeading.jsx";
 import CampusJourney from "../components/home/CampusJourney.jsx";
 import { CampusEmptyState } from "../../../components/ui/EmptyStates.jsx";
@@ -482,6 +483,8 @@ const Home = () => {
         <GirlsEntryPill tab={audienceTab} onChange={handleAudienceTab} />
         {/* Hero: light SaaS banner with Sell / Browse CTAs and a 3D listing stack. */}
         <HomeHero reduceMotion={reduceMotion} />
+        {/* Night Mart 🌙: only while it's open on my campus. */}
+        <NightMartBanner className="mt-4" />
         </div>
       </div>
 

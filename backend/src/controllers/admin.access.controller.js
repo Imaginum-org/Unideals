@@ -7,6 +7,7 @@ import { REPORT_STATUS } from "../config/constants.js";
 import * as accessService from "../services/access.service.js";
 import { campusMatch, countScoped, reportScopeStages } from "../services/campusScope.service.js";
 import { safeErrorMessage } from "../utils/response.js";
+import { countPendingHostelRequests } from "../services/hostel.service.js";
 
 const ok = (res, message, data) => res.status(200).json({ success: true, error: false, message, data });
 const fail = (res, error) =>
@@ -65,13 +66,14 @@ export const getAttention = async (req, res) => {
     const p = req.access.permissions;
     const scope = req.campusScope;
     const zero = () => Promise.resolve(0);
-    const [pendingReports, pendingGenderRequests, autoHiddenListings, failingJobs] = await cachedAdminStat(`attention:${viewKey(scope, p)}`, () => Promise.all([
+    const [pendingReports, pendingGenderRequests, autoHiddenListings, failingJobs, pendingHostelRequests] = await cachedAdminStat(`attention:${viewKey(scope, p)}`, () => Promise.all([
       p.reports.view ? countScoped(Report, { status: REPORT_STATUS.PENDING }, reportScopeStages(scope)) : zero(),
       p.genderRequests.view ? User.countDocuments({ "genderChangeRequest.status": "pending", ...campusMatch(scope) }) : zero(),
       p.listings.view ? Product.countDocuments({ auto_hidden_at: { $type: "date" }, is_deleted: false, ...campusMatch(scope) }) : zero(),
       p.jobs.view ? JobState.countDocuments({ last_status: "failed" }) : zero(),
+      p.nightMart?.view ? countPendingHostelRequests(scope) : zero(),
     ]));
-    return ok(res, "Attention counts fetched", { pendingReports, pendingGenderRequests, autoHiddenListings, failingJobs });
+    return ok(res, "Attention counts fetched", { pendingReports, pendingGenderRequests, autoHiddenListings, failingJobs, pendingHostelRequests });
   } catch (error) {
     return fail(res, error);
   }

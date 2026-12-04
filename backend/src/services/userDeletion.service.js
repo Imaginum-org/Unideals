@@ -19,6 +19,8 @@ import PickupSpot from "../models/PickupSpot.model.js";
 import StaffAccess from "../models/StaffAccess.model.js";
 import AssistantConversation from "../models/AssistantConversation.model.js";
 import GenderIdCard from "../models/GenderIdCard.model.js";
+import NightPost from "../models/NightPost.model.js";
+import HostelProof from "../models/HostelProof.model.js";
 import Campus from "../models/Campus.model.js";
 import { USER_ROLES } from "../config/constants.js";
 import { deleteImageSafely } from "../utils/imagekit.js";
@@ -26,12 +28,16 @@ import { getIO } from "../utils/socket.js";
 import { logAdminAction } from "./auditLog.service.js";
 import { recomputeSellerRating } from "./review.service.js";
 import { dropPersonAccess } from "./access.service.js";
+import { setProductReserved } from "./product.service.js";
+import { closeOpenPostsOf } from "./nightMart.service.js";
 
 const { ObjectId } = mongoose.Types;
 
 const httpError = (message, statusCode = 400) => Object.assign(new Error(message), { statusCode });
 
 const idsOf = (rows) => rows.map((row) => row._id);
+// Deal stages that hold a listing for one buyer (same as getProductReservation).
+const RESERVED_DEAL_STATUSES = ["deal_confirmed", "pickup_scheduled", "payment_confirmed"];
 
 /**
  * Super Admin: permanently delete a user and everything linked to them.
@@ -77,14 +83,23 @@ export const deleteUserPermanently = async ({ userId, actor, confirmEmail, reaso
   // 2. Work out what belongs to them.
   const [products, conversations, handoffs] = await Promise.all([
     Product.find({ seller_id: uid }).select("_id images seller_id").lean(),
-    Conversation.find({ $or: [{ buyer_id: uid }, { seller_id: uid }] }).select("_id buyer_id seller_id").lean(),
+    Conversation.find({ $or: [{ buyer_id: uid }, { seller_id: uid }] }).select("_id buyer_id seller_id product_id").lean(),
     PhotoHandoff.find({ user: uid }).select("images").lean(),
   ]);
   const productIds = idsOf(products);
   // Chats about their listings are already covered (they are the seller there).
   const conversationIds = idsOf(conversations);
-  const deals = conversationIds.length ? await Deal.find({ conversation_id: { $in: conversationIds } }).select("_id").lean() : [];
+  const deals = conversationIds.length ? await Deal.find({ conversation_id: { $in: conversationIds } }).select("_id status conversation_id").lean() : [];
   const dealIds = idsOf(deals);
+  // Other sellers' listings this user had reserved as a buyer. Their deals
+  // are deleted below, so the listings must stop showing as reserved.
+  const heldConvIds = new Set(
+    deals.filter((d) => RESERVED_DEAL_STATUSES.includes(d.status)).map((d) => String(d.conversation_id)),
+  );
+  const releasedListingIds = conversations
+    .filter((c) => heldConvIds.has(String(c._id)) && String(c.seller_id) !== String(uid))
+    .map((c) => c.product_id)
+    .filter(Boolean);
 
   // Other users whose rating includes a review from (or about) this user.
   const reviews = await Review.find({ $or: [{ buyer_id: uid }, { seller_id: uid }, ...(dealIds.length ? [{ deal_id: { $in: dealIds } }] : [])] })
@@ -98,12 +113,17 @@ export const deleteUserPermanently = async ({ userId, actor, confirmEmail, reaso
   const handoffImages = handoffs.flatMap((h) => (h.images || []).map((img) => img?.fileId).filter(Boolean));
   const avatarFileId = user.avatar?.fileId || null;
 
+  // Night Mart 🌙 posts: off the live feeds first, then deleted with the rest.
+  await closeOpenPostsOf(uid).catch(() => 0);
+  const nightPostIds = await NightPost.distinct("_id", { author_id: uid });
+
   // 3. Delete. Independent collections run in parallel.
   const reportFilter = {
     $or: [
       { reporter_id: uid },
       { target_model: "User", target_id: uid },
       ...(productIds.length ? [{ target_model: "Product", target_id: { $in: productIds } }] : []),
+      ...(nightPostIds.length ? [{ target_model: "NightPost", target_id: { $in: nightPostIds } }] : []),
       ...(conversationIds.length ? [{ conversation_id: { $in: conversationIds } }] : []),
     ],
   };
@@ -128,8 +148,13 @@ export const deleteUserPermanently = async ({ userId, actor, confirmEmail, reaso
     StaffAccess.deleteMany({ user_id: uid }),
     AssistantConversation.deleteMany({ user_id: uid }),
     GenderIdCard.deleteMany({ user_id: uid }),
+    NightPost.deleteMany({ author_id: uid }),
+    HostelProof.deleteMany({ user_id: uid }),
     DeviceToken.deleteMany({ user_id: uid }), // keep last: `removed` reads results by index
   ]);
+  // Their reservations are gone with their deals: those listings are
+  // available again (feeds stop ranking them last, rails show them).
+  for (const listingId of releasedListingIds) setProductReserved(listingId, false);
   const count = (i) => results[i]?.deletedCount || 0;
   const removed = {
     listings: count(0),

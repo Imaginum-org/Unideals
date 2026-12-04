@@ -30,6 +30,7 @@ The November 2026 pass (job leases, query and index work, deploy steps) is logge
 ### 1.4 Boosted rail cached
 - The Home "boosted" rail query (`find` + `populate`) runs on every Home view. It is now shared per campus and audience for 30s.
 - **File:** `backend/src/services/product.service.js` (`getBoostedProducts`).
+- Reserved listings are filtered out in the same query. A reservation change clears this cache like any other rail field (`is_reserved` is in `BOOSTED_RAIL_FIELDS`). Feed and search rank reserved listings last with a key computed in their existing scoring stage, so this adds no query. See [reserved-listings.md](../features/reserved-listings.md#latency).
 
 ### 1.5 Campus resolution cached
 - **Before:** `resolveRequestCampus` ran `Campus.findById` or `findOne({slug})` on **every** feed, search and detail request.

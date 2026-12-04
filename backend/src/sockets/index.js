@@ -6,6 +6,7 @@ import User from "../models/User.model.js";
 import { loadAuthUser } from "../utils/userCache.js";
 import { USER_STATUS } from "../config/constants.js";
 import { setIO } from "../utils/socket.js";
+import { registerNightMartHandlers } from "./nightMart.socket.js";
 
 const parseCookies = (header) => {
   const out = {};
@@ -102,6 +103,9 @@ export const initSockets = (httpServer) => {
     if (socket.campusId) {
       socket.join(`campus:${socket.campusId}`);
     }
+
+    // Night Mart 🌙 block feed (night:join / night:leave).
+    registerNightMartHandlers(socket);
 
     // Join a conversation room after verifying participation.
     socket.on("join_conversation", async (conversationId, ack) => {

@@ -121,6 +121,51 @@ const userSchema = new Schema(
       default: null,
     },
 
+    // Night Mart 🌙 (docs/features/night-mart.md): the hostel block the user
+    // lives in. Set once, then locked: changes go through a request with a
+    // hostel ID / allotment photo (HostelProof), a 24h free correction, or
+    // the campus re-pick window. The floor is private.
+    hostel: {
+      _id: false,
+      hostel_id: { type: Schema.Types.ObjectId, ref: "Hostel", default: null },
+      code: { type: String, default: null },
+      floor: { type: Number, min: 0, max: 40, default: null },
+      show_floor: { type: Boolean, default: false },
+      source: { type: String, enum: ["self", "admin"], default: "self" },
+      set_at: { type: Date, default: null },
+      free_change_used: { type: Boolean, default: false },
+      // repick_until of the re-pick window this user already used.
+      repick_used_for: { type: Date, default: null },
+      // Last approved change (30-day cooldown between requests).
+      changed_at: { type: Date, default: null },
+      change_request: {
+        _id: false,
+        requested_hostel_id: { type: Schema.Types.ObjectId, ref: "Hostel", default: null },
+        status: { type: String, enum: ["pending", "approved", "rejected", "cancelled", null], default: null },
+        requested_at: { type: Date, default: null },
+        reviewed_at: { type: Date, default: null },
+        review_note: { type: String, trim: true, maxlength: 300, default: null },
+      },
+    },
+
+    night_mart: {
+      _id: false,
+      alerts: { type: Boolean, default: false },
+      rules_version: { type: String, default: null },
+      rules_accepted_at: { type: Date, default: null },
+      deals_done: { type: Number, default: 0 },
+      strikes: { type: [Date], default: undefined },
+      banned_until: { type: Date, default: null },
+      ban_reason: { type: String, trim: true, maxlength: 200, default: null },
+      // Banned-item attempts tonight (3 = a strike).
+      prohibited_night: { type: String, default: null },
+      prohibited_hits: { type: Number, default: 0 },
+      // Block alerts sent tonight (capped per night).
+      alerts_night: { type: String, default: null },
+      alerts_count: { type: Number, default: 0 },
+      day_scholar: { type: Boolean, default: false },
+    },
+
     subscription: {
       type: String,
       enum: Object.values(USER_TIER),
@@ -425,6 +470,13 @@ userSchema.index({ role: 1, createdAt: -1 });
 userSchema.index(
   { "genderChangeRequest.status": 1 },
   { partialFilterExpression: { "genderChangeRequest.status": "pending" } },
+);
+// Night Mart: residents of a block (alert targeting, resident counts).
+userSchema.index({ "hostel.hostel_id": 1 }, { partialFilterExpression: { "hostel.hostel_id": { $type: "objectId" } } });
+// Night Mart: pending block-change requests (admin queue + badge).
+userSchema.index(
+  { "hostel.change_request.status": 1 },
+  { partialFilterExpression: { "hostel.change_request.status": "pending" } },
 );
 // Daily digest budget: users emailed recently (null = never, not indexed).
 userSchema.index({ email_digest_sent_at: 1 }, { partialFilterExpression: { email_digest_sent_at: { $type: "date" } } });

@@ -3,6 +3,7 @@ import User from "../models/User.model.js";
 import Product from "../models/Product.model.js";
 import Campus from "../models/Campus.model.js";
 import Report from "../models/Report.model.js";
+import { nightPostQueueDetails } from "./hostel.service.js";
 import AuditLog from "../models/AuditLog.model.js";
 import Deal from "../models/deal.model.js";
 import Payment from "../models/Payment.model.js";
@@ -475,7 +476,11 @@ export const getModerationQueue = async (query = {}, scope = null) => {
     .filter((g) => g._id.target_model === "Support")
     .map((g) => g._id.target_id);
 
-  const [products, users, supportTickets] = await Promise.all([
+  const nightPostIds = groups
+    .filter((g) => g._id.target_model === "NightPost")
+    .map((g) => g._id.target_id);
+
+  const [products, users, supportTickets, nightPostMap] = await Promise.all([
     productIds.length
       ? Product.find({ _id: { $in: productIds } })
           .select("title status selling_price images category is_deleted seller_id")
@@ -492,6 +497,7 @@ export const getModerationQueue = async (query = {}, scope = null) => {
           .populate("reporter_id", "name email avatar")
           .lean()
       : [],
+    nightPostQueueDetails(nightPostIds),
   ]);
 
   const productMap = new Map(products.map((p) => [p._id.toString(), p]));
@@ -553,6 +559,8 @@ export const getModerationQueue = async (query = {}, scope = null) => {
           createdAt: s.createdAt,
         };
       }
+    } else if (targetModel === "NightPost") {
+      targetDetail = nightPostMap.get(targetId) || null;
     }
 
     return {
