@@ -13,6 +13,7 @@ import { toast } from "../../../components/ui/toast.js";
 import AuthPageRightPart from "../components/AuthPageRightPart";
 import AuthMessageBanner from "../components/AuthMessageBanner";
 import AuthMobileBanner from "../components/AuthMobileBanner";
+import AuthMobileHeroArt from "../components/AuthMobileHeroArt.jsx";
 import AuthBrandLogo from "../components/AuthBrandLogo.jsx";
 import LegalAgreementModal from "../components/LegalAgreementModal";
 import PasswordStrengthMeter from "../components/PasswordStrengthMeter";
@@ -148,7 +149,9 @@ function Signup() {
 
       {/* ── LEFT PANEL ── */}
       <div className="relative flex min-h-[100dvh] w-full flex-col bg-[#F7F8FA] font-figtree dark:bg-[#131313] md:h-full md:min-h-0 md:w-[44%] lg:w-[41%] xl:w-[41%] 2xl:w-[41%]">
-        <div className="relative flex min-h-[100dvh] flex-col bg-gradient-to-br from-[#2f35f4] to-[#7472f5] text-white md:h-full md:min-h-0 md:bg-none md:bg-[#F7F8FA] dark:md:bg-[#131313] md:text-[#111827]">
+        <div className="relative isolate flex min-h-[100dvh] flex-col bg-gradient-to-br from-[#2f35f4] to-[#7472f5] text-white md:h-full md:min-h-0 md:bg-none md:bg-[#F7F8FA] dark:md:bg-[#131313] md:text-[#111827]">
+          <AuthMobileHeroArt />
+
           {/* Logo */}
           <div className="flex shrink-0 items-center justify-center mt-[3.5vh] sm:mt-[4vh] md:justify-start md:mt-2 md:pl-4 xl:mt-4 xl:pl-7">
             <AuthBrandLogo />
