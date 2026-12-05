@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Activity, Info, Lock, TrendingUp } from "lucide-react";
 import { getPriceInsights, useLabs } from "../../../services/labs.js";
 import { cn } from "../../../utils/cn.js";
+import GuideLink from "../../help/components/GuideLink.jsx";
 
 const inr = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
 
@@ -97,7 +98,7 @@ export default function PriceInsights({ category, condition, originalPrice, purc
 
   if (!enabled) {
     return (
-      <p className="flex items-center gap-1.5 text-[12px] text-slate-500 dark:text-zinc-400">
+      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] text-slate-500 dark:text-zinc-400">
         <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
         <span>
           See what similar items sell for on your campus with Pro.{" "}
@@ -105,6 +106,7 @@ export default function PriceInsights({ category, condition, originalPrice, purc
             See plans
           </Link>
         </span>
+        <GuideLink guide="price-insights" label="How it works" />
       </p>
     );
   }
@@ -126,6 +128,7 @@ export default function PriceInsights({ category, condition, originalPrice, purc
         <span className="rounded-full px-1.5 text-[10px] font-semibold normal-case tracking-normal text-slate-400 ring-1 ring-neutral-200 dark:text-zinc-500 dark:ring-neutral-700">
           Early access
         </span>
+        <GuideLink guide="price-insights" label="How it works" className="ml-auto normal-case tracking-normal" />
       </p>
 
       {state === "loading" && (

@@ -4,6 +4,7 @@ import { Check, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useGirlsMode } from "../../context/GirlsModeContext.jsx";
 import { useUser } from "../../context/useUserContext.jsx";
 import { cn } from "../../utils/cn.js";
+import GuideLink from "../../features/help/components/GuideLink.jsx";
 
 /**
  * Girls Corner 🌸 right-edge drawer — the ONLY Girls Corner entry.
@@ -642,6 +643,15 @@ export default function GirlsEntryPill({ tab, onChange }) {
                   )}
                 />
               </button>
+            </div>
+
+            <div className={cn("flex justify-center", compact ? "mt-2.5" : "mt-3")}>
+              <GuideLink
+                guide="girls-corner"
+                label="How Girls Corner works"
+                tone="text-[#DB2777] dark:text-pink-300"
+                tabIndex={expanded ? 0 : -1}
+              />
             </div>
           </div>
         </section>

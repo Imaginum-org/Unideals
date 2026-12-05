@@ -17,6 +17,7 @@ import {
   TabBar,
   btnPrimary,
 } from "../../user/components/account/AccountKit.jsx";
+import GuideLink from "../../help/components/GuideLink.jsx";
 // Custom Tabs matching the new screenshot
 const tabs = ["All", "Active", "Unlisted", "Sold"];
 
@@ -193,6 +194,10 @@ function ProductListed() {
               : undefined
           }
         />
+      </div>
+
+      <div className="-mt-2 mb-4">
+        <GuideLink guide="boosts" label="How boosts work" />
       </div>
 
       <TabBar

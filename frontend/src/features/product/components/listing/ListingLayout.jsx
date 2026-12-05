@@ -13,6 +13,7 @@ import TipsCard from "../shared/TipsCard";
 import LivePreview from "./LivePreview.jsx";
 import MobileAppBar, { useAppScreen } from "../../../../components/layout/MobileAppBar.jsx";
 import { cn } from "../../../../utils/cn.js";
+import GuideLink from "../../../help/components/GuideLink.jsx";
 
 /*
  * Sell / Edit listing shell.
@@ -78,6 +79,13 @@ const ListingLayout = () => {
       </MobileAppBar>
 
       <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-4 sm:px-6 sm:pb-10 sm:pt-6 lg:px-8">
+        {/* Phones: the "how to list" video, on the first step only */}
+        {!isEditMode && step === 1 && (
+          <div className="mb-3 sm:hidden">
+            <GuideLink guide="first-listing" label="Watch how to list an item" />
+          </div>
+        )}
+
         {/* sm+: page header + stepper (phones use the app bar above) */}
         <div className="hidden items-start justify-between gap-4 sm:flex">
           <div className="min-w-0">
@@ -97,10 +105,13 @@ const ListingLayout = () => {
             </p>
           </div>
           {!isEditMode && (
-            <p className="mt-9 flex shrink-0 items-center gap-1.5 text-[12.5px] font-medium text-slate-400 dark:text-zinc-500">
-              <CheckCircle2 className="h-4 w-4 text-emerald-500" aria-hidden="true" />
-              Draft saved on this device
-            </p>
+            <div className="mt-9 flex shrink-0 flex-col items-end gap-2">
+              <p className="flex items-center gap-1.5 text-[12.5px] font-medium text-slate-400 dark:text-zinc-500">
+                <CheckCircle2 className="h-4 w-4 text-emerald-500" aria-hidden="true" />
+                Draft saved on this device
+              </p>
+              <GuideLink guide="first-listing" label="Watch how to list an item" />
+            </div>
           )}
         </div>
         <div className="mt-7 hidden sm:block">

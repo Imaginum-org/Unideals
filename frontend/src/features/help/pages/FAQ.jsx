@@ -21,6 +21,8 @@ import {
 import { useUser } from "../../../context/useUserContext.jsx";
 import { AccountLayout, CARD, FLUSH_ON_PHONE, PageHeader } from "../../user/components/account/AccountKit.jsx";
 import { FAQ_CATEGORIES, FAQ_COUNT } from "../faqData.js";
+import { readyGuide } from "../videoGuides.js";
+import GuideLink from "../components/GuideLink.jsx";
 import { cn } from "../../../utils/cn.js";
 import PageSeo from "../../../components/seo/PageSeo.jsx";
 
@@ -36,6 +38,17 @@ const ICONS = {
   flower: Flower2,
   moon: Moon,
   user: User,
+};
+
+// Video guides shown under each FAQ topic (keys from videoGuides.js).
+const FAQ_GUIDES = {
+  buying: ["buying-safely"],
+  selling: ["first-listing"],
+  deals: ["chat-and-deals"],
+  chat: ["chat-and-deals"],
+  safety: ["buying-safely"],
+  plans: ["boosts", "price-insights"],
+  "girls-corner": ["girls-corner"],
 };
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -93,6 +106,8 @@ function FaqItem({ item, query, defaultOpen }) {
 }
 
 function FaqContent() {
+  const { userDetails } = useUser();
+  const signedIn = Boolean(userDetails?._id); // /guides needs an account
   const [searchParams, setSearchParams] = useSearchParams();
   const query = (searchParams.get("q") || "").trim();
   const [draft, setDraft] = useState(query);
@@ -171,6 +186,7 @@ function FaqContent() {
       {/* Sections */}
       {results.map((c) => {
         const Icon = ICONS[c.icon] || LifeBuoy;
+        const guides = signedIn ? (FAQ_GUIDES[c.id] || []).filter(readyGuide) : [];
         return (
           <section key={c.id} id={`faq-${c.id}`} className={cn(CARD, FLUSH_ON_PHONE, "scroll-mt-20 overflow-hidden")}>
             <h2 className="flex items-center gap-2.5 border-b border-neutral-100 px-4 py-3.5 text-[15px] font-semibold text-slate-900 sm:px-5 dark:border-neutral-800 dark:text-white">
@@ -178,6 +194,13 @@ function FaqContent() {
               {c.title}
               <span className="ml-auto text-[12px] font-normal text-slate-400">{c.questions.length}</span>
             </h2>
+            {guides.length > 0 && (
+              <div className="flex flex-wrap gap-x-5 gap-y-1.5 border-b border-neutral-100 bg-neutral-50/60 px-4 py-2.5 sm:px-5 dark:border-neutral-800 dark:bg-white/[0.02]">
+                {guides.map((k) => (
+                  <GuideLink key={k} guide={k} label={`Watch: ${readyGuide(k).title}`} />
+                ))}
+              </div>
+            )}
             {c.questions.map((item) => (
               <FaqItem key={item.q} item={item} query={query} defaultOpen={false} />
             ))}
