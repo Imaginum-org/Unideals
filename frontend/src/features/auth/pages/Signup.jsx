@@ -181,7 +181,7 @@ function Signup() {
               {/* Divider */}
               <div className="my-[2.8vh] sm:my-4 md:my-[2.8vh] lg:my-2.5 xl:my-[3vh] 2xl:my-[3vh] flex items-center gap-3">
                 <div className="h-px flex-1 bg-slate-300/30 dark:bg-[#3A3A3A]" />
-                <span className="text-[0.5625rem] font-normal uppercase leading-tight tracking-[0.18em] text-gray-500 sm:text-[0.625rem] md:text-[0.49rem] xl:text-[0.525rem] 2xl:text-[0.6rem]">
+                <span className="text-[0.625rem] font-normal uppercase leading-tight tracking-[0.18em] text-gray-500 2xl:text-[0.65rem]">
                   or register with email
                 </span>
                 <div className="h-px flex-1 bg-slate-300/30 dark:bg-[#3A3A3A]" />
@@ -299,7 +299,7 @@ function Signup() {
                     </div>
                     <button
                       type="button"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 transition hover:text-[#393AF2] sm:right-4"
+                      className="absolute right-3 top-1/2 -mr-2 -translate-y-1/2 p-2 text-gray-500 transition hover:text-[#393AF2] sm:right-4"
                       onClick={() => setShowPassword(!showPassword)}
                       aria-label={
                         showPassword ? "Hide password" : "Show password"
@@ -358,7 +358,7 @@ function Signup() {
                     />
                     <button
                       type="button"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 transition hover:text-[#393AF2] sm:right-4"
+                      className="absolute right-3 top-1/2 -mr-2 -translate-y-1/2 p-2 text-gray-500 transition hover:text-[#393AF2] sm:right-4"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                       aria-label={
                         showConfirmPassword ? "Hide password" : "Show password"
@@ -375,7 +375,7 @@ function Signup() {
               </div>
 
               {/* Terms checkbox */}
-              <label className="mt-[2.2vh] flex items-start gap-2.5 text-[0.6875rem] leading-snug text-gray-700 sm:text-[0.625rem] md:mt-[1.8vh] md:gap-2 md:text-[0.55rem] lg:mt-2.5 lg:gap-2.5 lg:text-[0.6875rem] xl:mt-2.6 xl:gap-2.5 xl:text-[0.6875rem] 2xl:text-[0.75rem] 2xl:mt-[2.2vh]">
+              <label className="mt-[2.2vh] flex items-start gap-2.5 text-[0.6875rem] leading-snug text-gray-700 sm:text-[0.6875rem] md:mt-[1.8vh] md:gap-2 md:text-[0.6875rem] lg:mt-2.5 lg:gap-2.5 lg:text-[0.6875rem] xl:mt-2.6 xl:gap-2.5 xl:text-[0.6875rem] 2xl:text-[0.75rem] 2xl:mt-[2.2vh]">
                 <input
                   type="checkbox"
                   required
@@ -390,14 +390,14 @@ function Signup() {
                       });
                     }
                   }}
-                  className="mt-0.2 size-3.5 rounded border-slate-300/50 bg-white text-[#393AF2] accent-[#393AF2] focus:ring-[#393AF2] md:mt-[0.2vh] xl:mt-[0.1vh] md:size-2.5 lg:size-3 xl:size-3 shrink-0  2xl:size-3 2xl:mt-[0.19vh] dark:border-zinc-500 dark:bg-white"
+                  className="mt-0.2 size-3.5 rounded border-slate-300/50 bg-white text-[#393AF2] accent-[#393AF2] focus:ring-[#393AF2] md:mt-[0.2vh] xl:mt-[0.1vh] md:size-3 lg:size-3 xl:size-3 shrink-0  2xl:size-3 2xl:mt-[0.19vh] dark:border-zinc-500 dark:bg-white"
                 />
                 <span>
                   I agree to the{" "}
                   <button
                     type="button"
                     onClick={() => setLegalTab("terms")}
-                    className="font-medium text-[#393AF2]"
+                    className="-my-2 py-2 font-medium text-[#393AF2]"
                   >
                     Terms & Conditions
                   </button>{" "}
@@ -405,7 +405,7 @@ function Signup() {
                   <button
                     type="button"
                     onClick={() => setLegalTab("privacy")}
-                    className="font-medium text-[#393AF2]"
+                    className="-my-2 py-2 font-medium text-[#393AF2]"
                   >
                     Privacy Policy
                   </button>
@@ -427,7 +427,7 @@ function Signup() {
                 Already have an account?{" "}
                 <Link
                   to="/login"
-                  className="font-semibold text-blue-700 transition hover:text-[#2426C7]"
+                  className="-my-2 py-2 font-semibold text-blue-700 transition hover:text-[#2426C7]"
                 >
                   Log In
                 </Link>

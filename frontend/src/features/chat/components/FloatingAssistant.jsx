@@ -38,6 +38,7 @@ import AssistantMessageActions from "./AssistantMessageActions.jsx";
 import AssistantHistoryPanel from "./AssistantHistoryPanel.jsx";
 import { AssistantThemePicker, AssistantWallpaper } from "./AssistantThemes.jsx";
 import { useAssistantTheme } from "../utils/assistantThemes.js";
+import useMediaQuery from "../../../hooks/useMediaQuery.js";
 
 // Each action gets its own soft accent so the grid reads at a glance.
 const quickActions = [
@@ -389,7 +390,9 @@ const WelcomeHero = ({ name, onPick }) => (
 /* ── Nudge card above the launcher ──
    "Thinks" (animated dots), then types a short line, and cycles through a few
    prompts before settling on "Ask me anything". Click opens the assistant;
-   the × hides it for the rest of the session. */
+   the × hides it for the rest of the session. On phones and tablets it sits
+   over page content, so there it shows a shorter set and steps aside on its
+   own (onDone) once the last line has been read. */
 const CLOUD_DISMISSED_KEY = "unideals-assistant-cloud-dismissed";
 const CLOUD_THINK_MS = 1300;
 const CLOUD_TYPE_MS = 34;
@@ -419,8 +422,12 @@ const ThinkingDots = () => (
 // Launcher nudge: a compact popover card (avatar, name, one typed line)
 // anchored to the launcher by a small caret. Fixed width, so it never
 // grows or jumps while a line is typed.
-const ThoughtCloud = ({ lines, reducedMotion, onOpen, onDismiss }) => {
+const ThoughtCloud = ({ lines, reducedMotion, onOpen, onDismiss, onDone }) => {
   const [index, setIndex] = useState(0);
+  // Ref, so a parent re-render (new callback identity) never restarts the timer.
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+  const autoHide = Boolean(onDone);
   const [phase, setPhase] = useState(reducedMotion ? "shown" : "thinking");
   const [chars, setChars] = useState(0);
   const linesKey = lines.join("|");
@@ -452,6 +459,12 @@ const ThoughtCloud = ({ lines, reducedMotion, onOpen, onDismiss }) => {
     }
     return () => window.clearTimeout(timer);
   }, [phase, chars, line, isLast, reducedMotion]);
+
+  useEffect(() => {
+    if (!autoHide || phase !== "shown" || !isLast) return undefined;
+    const timer = window.setTimeout(() => onDoneRef.current?.(), CLOUD_HOLD_MS);
+    return () => window.clearTimeout(timer);
+  }, [autoHide, phase, isLast]);
 
   const text = phase === "shown" || reducedMotion ? line : line.slice(0, chars);
 
@@ -551,6 +564,11 @@ const FloatingAssistant = () => {
   const [launcherPulse, setLauncherPulse] = useState(false);
   const [cloudDismissed, setCloudDismissed] = useState(isCloudDismissed);
   const [cloudReady, setCloudReady] = useState(false);
+  // Phones and tablets: the launcher and its nudge float over page content
+  // (buttons, form fields), so the nudge is brief and the launcher tucks
+  // away while the page is scrolled down, returning on scroll up.
+  const compact = useMediaQuery("(max-width: 1023px)");
+  const [tucked, setTucked] = useState(false);
   assistantVisibleRef.current = isOpen && !isMinimized;
 
   const shouldHide = hiddenRoutes.some((route) => location.pathname.startsWith(route));
@@ -658,6 +676,42 @@ const FloatingAssistant = () => {
       // Storage blocked: it stays hidden until the next page load.
     }
   };
+
+  // Tuck the launcher while scrolling down (compact screens only). Scrolling
+  // also retires the nudge for the session: the visitor is busy with the page.
+  useEffect(() => {
+    setTucked(false);
+    if (!compact || isOpen || shouldHide) return undefined;
+    let lastY = window.scrollY;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const y = window.scrollY;
+        const delta = y - lastY;
+        if (Math.abs(delta) < 8) return;
+        lastY = y;
+        if (delta > 0 && y > 80) {
+          setTucked(true);
+          setCloudReady(false);
+          setCloudDismissed(true);
+          try {
+            sessionStorage.setItem(CLOUD_DISMISSED_KEY, "1");
+          } catch {
+            // Storage blocked: hidden until the next page load.
+          }
+        } else if (delta < 0) {
+          setTucked(false);
+        }
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [compact, isOpen, shouldHide, location.pathname]);
 
   // Auto-grow the composer up to ~4 lines.
   useEffect(() => {
@@ -1455,7 +1509,11 @@ const FloatingAssistant = () => {
       {/* Launcher — the Unideals logo mark, morphing into the "U" on hover
           and briefly every few seconds (same morph as the navbar wordmark) */}
       {!isOpen && (
-        <div className="group relative flex items-center">
+        <div
+          className={`group relative flex items-center transition-[transform,opacity] duration-300 ease-out ${
+            tucked ? "pointer-events-none translate-x-[calc(100%+1.5rem)] opacity-0" : ""
+          }`}
+        >
           <AnimatePresence>
             {cloudReady && (
               <ThoughtCloud
@@ -1463,17 +1521,20 @@ const FloatingAssistant = () => {
                 lines={
                   hasConversation
                     ? ["Continue our chat? 💬"]
-                    : [
-                        firstName ? `Hi ${firstName}! 👋` : "Hi there! 👋",
-                        "Looking for a deal? 🔍",
-                        "Need a fair price check?",
-                        "Selling something? 🏷️",
-                        "Ask me anything ✨",
-                      ]
+                    : compact
+                      ? [firstName ? `Hi ${firstName}! 👋` : "Hi there! 👋", "Ask me anything ✨"]
+                      : [
+                          firstName ? `Hi ${firstName}! 👋` : "Hi there! 👋",
+                          "Looking for a deal? 🔍",
+                          "Need a fair price check?",
+                          "Selling something? 🏷️",
+                          "Ask me anything ✨",
+                        ]
                 }
                 reducedMotion={Boolean(prefersReducedMotion)}
                 onOpen={openPanel}
                 onDismiss={dismissCloud}
+                onDone={compact ? dismissCloud : undefined}
               />
             )}
           </AnimatePresence>

@@ -8,6 +8,7 @@ import {
 import AuthPageRightPart from "../components/AuthPageRightPart";
 import AuthMessageBanner from "../components/AuthMessageBanner";
 import AuthMobileBanner from "../components/AuthMobileBanner";
+import AuthMobileHeroArt from "../components/AuthMobileHeroArt.jsx";
 import AuthBrandLogo from "../components/AuthBrandLogo.jsx";
 import BrandLoader from "../../../components/ui/BrandLoader.jsx";
 import useSafeTimeout from "../../../hooks/useSafeTimeout.js";
@@ -125,7 +126,8 @@ function VerifyEmail() {
   return (
     <div className="flex min-h-[100dvh] overflow-x-hidden select-none bg-[#F7F8FA] dark:bg-[#131313] md:h-[100dvh] md:overflow-hidden">
       <div className="relative flex min-h-[100dvh] w-full flex-col bg-[#F7F8FA] font-figtree dark:bg-[#131313] md:h-full md:min-h-0 md:w-[44%] lg:w-[41%] xl:w-[41%] 2xl:w-[41%]">
-        <div className="relative flex min-h-[100dvh] flex-col bg-gradient-to-br from-[#2f35f4] to-[#7472f5] text-white md:h-full md:min-h-0 md:bg-none md:bg-[#F7F8FA] dark:md:bg-[#131313] md:text-[#111827]">
+        <div className="relative isolate flex min-h-[100dvh] flex-col bg-gradient-to-br from-[#2f35f4] to-[#7472f5] text-white md:h-full md:min-h-0 md:bg-none md:bg-[#F7F8FA] dark:md:bg-[#131313] md:text-[#111827]">
+          <AuthMobileHeroArt />
           <div className="flex shrink-0 items-center justify-center mt-[3.5vh] sm:mt-[4vh] md:justify-start md:mt-2 md:pl-4 xl:mt-4 xl:pl-7">
             <AuthBrandLogo />
           </div>
@@ -177,7 +179,7 @@ function VerifyEmail() {
                       placeholder="you@college.edu"
                       maxLength={254}
                       required
-                      className="h-10 w-full rounded-xl border border-transparent bg-[#F7F8FA] px-3 text-xs text-[#111827] outline-none transition placeholder:text-gray-500/60 focus:border-[#393AF2] focus:bg-[#F7F8FA] focus:ring-4 focus:ring-[#393AF2]/10 dark:bg-[#1A1D20] dark:text-white dark:focus:bg-[#1A1D20]"
+                      className="h-10 w-full rounded-xl border border-transparent bg-white px-3 text-xs text-[#111827] outline-none transition placeholder:text-gray-500/60 focus:border-[#393AF2] focus:bg-white focus:ring-4 focus:ring-[#393AF2]/10 dark:bg-[#1A1D20] dark:text-white dark:focus:bg-[#1A1D20]"
                     />
                     <button
                       type="submit"
@@ -203,7 +205,7 @@ function VerifyEmail() {
               <p className="mt-[2.7vh] text-center text-xs text-gray-700 sm:text-[0.8125rem] md:mt-[1.8vh] md:text-[0.7rem] lg:mt-2.5 lg:text-xs xl:mt-3.5 xl:text-sm 2xl:text-sm">
                 <Link
                   to="/login"
-                  className="font-semibold text-[#393AF2] transition hover:text-[#2426C7]"
+                  className="-my-2 py-2 font-semibold text-[#393AF2] transition hover:text-[#2426C7]"
                 >
                   Go to sign in
                 </Link>

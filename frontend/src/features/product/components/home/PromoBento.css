@@ -7,7 +7,11 @@
  * container units), so the whole composition — type, spacing, radii, art —
  * scales uniformly and stays pixel-proportional to the mock at any width.
  *
- * Desktop (>= 768px): exact 2×2 bento.
+ * Desktop (>= 1024px): exact 2×2 bento.
+ * Tablet (768–1023px): the phone compositions, two per row. The 2×2 mock
+ *   scaled down to a tablet width puts body text at ~7px, so tablets get the
+ *   readable phone cards instead (fixed-art A + D share a row, so do the
+ *   flowing B + C, which keeps each row's heights matched).
  * Mobile: cards stack; each card renders at a 255-unit design width.
  */
 
@@ -54,7 +58,7 @@
   aspect-ratio: 255 / 275;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .pb-rows {
     gap: calc(100cqw * 16 / 846);
   }
@@ -81,6 +85,21 @@
     --dw: 574;
     aspect-ratio: 574 / 275;
   }
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .pb-rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .pb-row {
+    display: contents;
+  }
+  .pb-a { order: 1; }
+  .pb-d { order: 2; }
+  .pb-b { order: 3; }
+  .pb-c { order: 4; }
 }
 
 /* ── Film grain used across the gradient surfaces ── */
@@ -679,7 +698,7 @@
   display: none;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .pb-b .pb-inner,
   .pb-c .pb-inner {
     position: absolute;
@@ -962,7 +981,7 @@
 .pb-badge--gold { left: calc(20 * var(--u)); top: calc(-14 * var(--u)); width: calc(200 * var(--u)); transform: perspective(calc(800 * var(--u))) rotateY(40deg) rotateZ(-6deg); }
 .pb-badge--green { left: calc(88 * var(--u)); top: calc(14 * var(--u)); width: calc(176 * var(--u)); transform: perspective(calc(800 * var(--u))) rotateY(40deg) rotateZ(4deg); }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .pb-chips {
     position: absolute;
     left: calc(16 * var(--u));

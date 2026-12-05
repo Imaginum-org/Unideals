@@ -5,6 +5,7 @@ import { forgotPassword } from "../api/authApi";
 import AuthPageRightPart from "../components/AuthPageRightPart";
 import AuthMessageBanner from "../components/AuthMessageBanner";
 import AuthMobileBanner from "../components/AuthMobileBanner";
+import AuthMobileHeroArt from "../components/AuthMobileHeroArt.jsx";
 import AuthBrandLogo from "../components/AuthBrandLogo.jsx";
 import useSafeTimeout from "../../../hooks/useSafeTimeout.js";
 import ButtonLoader from "../../../components/ui/ButtonLoader.jsx";
@@ -86,7 +87,8 @@ function ForgotPassword() {
     <div className="flex min-h-[100dvh] overflow-x-hidden select-none bg-[#F7F8FA] dark:bg-[#131313] md:h-[100dvh] md:overflow-hidden font-figtree">
       <div className="relative flex min-h-[100dvh] w-full flex-col bg-[#F7F8FA]  dark:bg-[#131313] md:h-full md:min-h-0 md:w-[44%] lg:w-[41%] xl:w-[41%] 2xl:w-[41%]">
         {/* Gradient wrapper */}
-        <div className="relative flex min-h-[100dvh] flex-col bg-gradient-to-br from-[#2f35f4] to-[#7472f5] text-white md:h-full md:min-h-0 md:bg-none md:bg-[#F7F8FA] dark:md:bg-[#131313] md:text-[#111827]">
+        <div className="relative isolate flex min-h-[100dvh] flex-col bg-gradient-to-br from-[#2f35f4] to-[#7472f5] text-white md:h-full md:min-h-0 md:bg-none md:bg-[#F7F8FA] dark:md:bg-[#131313] md:text-[#111827]">
+          <AuthMobileHeroArt />
           {/* Logo */}
           <div className="flex shrink-0 items-center justify-center mt-[3.5vh] sm:mt-[4vh] md:justify-start md:mt-2 md:pl-4 xl:mt-4 xl:pl-7">
             <AuthBrandLogo />
@@ -128,9 +130,9 @@ function ForgotPassword() {
                     <span
                       className={`pointer-events-none absolute left-10 sm:left-11 px-1 transition-all duration-200 ${
                         email
-                          ? "-top-0 -translate-y-1/2 bg-[#F7F8FA] text-[0.625rem] text-[#393AF2] dark:bg-[#131313] dark:text-[#818cf8]"
+                          ? "-top-0 -translate-y-1/2 bg-white text-[0.625rem] text-[#393AF2] dark:bg-[#1A1D20] dark:text-[#818cf8]"
                           : "top-1/2 -translate-y-1/2 text-[0.75rem] md:text-[0.7rem] xl:text-[0.75rem] text-gray-500/80"
-                      } group-focus-within:-top-0 group-focus-within:-translate-y-1/2 group-focus-within:bg-[#F7F8FA] group-focus-within:text-[0.625rem] group-focus-within:text-[#393AF2] dark:group-focus-within:bg-[#131313] dark:group-focus-within:text-[#818cf8]`}
+                      } group-focus-within:-top-0 group-focus-within:-translate-y-1/2 group-focus-within:bg-white group-focus-within:text-[0.625rem] group-focus-within:text-[#393AF2] dark:group-focus-within:bg-[#1A1D20] dark:group-focus-within:text-[#818cf8]`}
                     >
                       Email Address
                     </span>
@@ -144,10 +146,10 @@ function ForgotPassword() {
                         clearFormMessage();
                       }}
                       required
-                      className={`h-[6.3vh] sm:h-11 md:h-10 lg:h-10 xl:h-[6.4vh] 2xl:h-[6.4vh] w-full border pl-10 pr-4 text-[#111827] text-[0.6875rem] md:text-xs outline-none transition placeholder:text-gray-400/70 dark:text-white md:rounded-xl md:pl-11 ${
+                      className={`h-[6.3vh] sm:h-11 md:h-10 lg:h-10 xl:h-[6.4vh] 2xl:h-[6.4vh] w-full rounded-xl border pl-10 pr-4 text-[#111827] text-[0.6875rem] md:text-xs outline-none transition placeholder:text-gray-400/70 dark:text-white md:pl-11 ${
                         hasEmailError
-                          ? "border-red-500 bg-[#F7F8FA] focus:border-red-500 dark:border-red-500 dark:bg-[#1A1D20]"
-                          : "border-transparent bg-[#F7F8FA] focus:border-[#393AF2] focus:bg-[#F7F8FA] focus:ring-4 focus:ring-[#393AF2]/10 dark:bg-[#1A1D20] dark:focus:bg-[#1A1D20]"
+                          ? "border-red-500 bg-white focus:border-red-500 dark:border-red-500 dark:bg-[#1A1D20]"
+                          : "border-transparent bg-white focus:border-[#393AF2] focus:bg-white focus:ring-4 focus:ring-[#393AF2]/10 dark:bg-[#1A1D20] dark:focus:bg-[#1A1D20]"
                       }`}
                     />
                   </span>
@@ -175,7 +177,7 @@ function ForgotPassword() {
                 <div className="mt-[2.7vh] flex justify-center md:mt-[1.8vh] lg:mt-2.5 xl:mt-3.5">
                   <Link
                     to="/login"
-                    className="inline-flex items-center gap-1.5 text-[0.75rem] font-medium text-[#393AF2] transition hover:text-[#2426C7] sm:text-[0.8125rem] lg:text-xs xl:text-[0.8125rem]"
+                    className="-my-2 inline-flex items-center gap-1.5 py-2 text-[0.75rem] font-medium text-[#393AF2] transition hover:text-[#2426C7] sm:text-[0.8125rem] lg:text-xs xl:text-[0.8125rem]"
                   >
                     <ArrowLeft className="size-[0.875rem]" />
                     Back to Login
@@ -221,7 +223,7 @@ function ForgotPassword() {
                       setIsSubmitted(false);
                     }}
                     disabled={resendCooldown > 0}
-                    className="font-semibold text-[#393AF2] transition hover:text-[#2426C7] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="-my-2 py-2 font-semibold text-[#393AF2] transition hover:text-[#2426C7] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Try again
                   </button>
@@ -232,7 +234,7 @@ function ForgotPassword() {
                       setFormMessage(null);
                       setIsSubmitted(false);
                     }}
-                    className="font-semibold text-[#393AF2] transition hover:text-[#2426C7]"
+                    className="-my-2 py-2 font-semibold text-[#393AF2] transition hover:text-[#2426C7]"
                   >
                     Edit email
                   </button>

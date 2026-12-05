@@ -179,6 +179,8 @@ const PERKS = [
 ];
 
 const PANEL_WIDTH = 304;
+// Opens on its own only where it fits beside the page (lg and up).
+const AUTO_OPEN_MIN_WIDTH = 1024;
 // Phones: a compact panel (never wider than ~82% of the screen) docked
 // just above the AI assistant launcher, within thumb reach.
 const COMPACT_QUERY = "(max-width: 639.98px)";
@@ -277,14 +279,14 @@ export default function GirlsEntryPill({ tab, onChange }) {
   const { userDetails, isLoggedIn } = useUser();
   // Start collapsed when Girl Mode is already on (no open-then-close slide
   // on every page load); otherwise open so the feature is discoverable.
-  // Phones start collapsed too: the open panel would cover most of a small
-  // screen; the edge handle alone stays discoverable.
+  // Phones and tablets start collapsed too: below 1024px the open panel
+  // covers the page's hero/content; the edge handle alone stays discoverable.
   const [expanded, setExpandedState] = useState(
     () =>
       typeof window !== "undefined" &&
       !readUserCollapsed() &&
       tab !== "girls" &&
-      window.innerWidth >= 640,
+      window.innerWidth >= AUTO_OPEN_MIN_WIDTH,
   );
   // User-driven open/close also updates the session memory.
   const setExpanded = (next) =>
@@ -314,7 +316,7 @@ export default function GirlsEntryPill({ tab, onChange }) {
   const wasEligibleRef = useRef(eligible);
   useEffect(() => {
     if (eligible && !wasEligibleRef.current) {
-      setExpandedState(!readUserCollapsed() && !isOn && window.innerWidth >= 640);
+      setExpandedState(!readUserCollapsed() && !isOn && window.innerWidth >= AUTO_OPEN_MIN_WIDTH);
     }
     wasEligibleRef.current = eligible;
   }, [eligible, isOn]);

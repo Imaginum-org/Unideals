@@ -14,11 +14,14 @@ md:w-28
 lg:w-32
 xl:w-32
 aspect-[9/8]
+shrink-0
 flex
 flex-col
 items-center
 justify-center
-gap-3
+gap-2
+md:gap-3
+py-2.5
 rounded-xl
 border
 border-[#E1E5EA]

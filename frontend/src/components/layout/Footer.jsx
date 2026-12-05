@@ -74,7 +74,7 @@ const TRUST = [
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#17191c]";
 
-const linkCls = `rounded-sm text-[14px] text-slate-600 transition-colors hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white ${FOCUS}`;
+const linkCls = `-my-1 inline-block rounded-sm py-1 text-[14px] text-slate-600 transition-colors hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white ${FOCUS}`;
 
 function FooterLink({ label, to, href }) {
   if (href) {
@@ -115,23 +115,24 @@ const Footer = () => {
           </div>
 
           <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-            <div>
+            <div className="min-w-0">
               <h2 className="text-[22px] font-bold leading-tight tracking-tight sm:text-[28px]">Got something lying around?</h2>
               <p className="mt-1.5 max-w-md text-[14px] text-white/75 sm:text-[15px]">
                 List it in two minutes and sell to students on your campus. No fees, no shipping.
               </p>
             </div>
-            <div className="flex flex-col gap-2.5 min-[400px]:flex-row">
+            {/* shrink-0 + nowrap: the text column gives way, never the buttons */}
+            <div className="flex shrink-0 flex-col gap-2.5 min-[400px]:flex-row">
               <Link
                 to="/upload"
-                className="group inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 text-[14.5px] font-semibold text-[var(--accent)] shadow-[0_8px_20px_-8px_rgba(15,23,42,0.45),inset_0_-1px_0_rgba(15,23,42,0.06)] transition-[transform,box-shadow] duration-200 hover:-translate-y-px hover:shadow-[0_12px_26px_-10px_rgba(15,23,42,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--accent)] active:translate-y-0"
+                className="group inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 text-[14.5px] font-semibold text-[var(--accent)] shadow-[0_8px_20px_-8px_rgba(15,23,42,0.45),inset_0_-1px_0_rgba(15,23,42,0.06)] transition-[transform,box-shadow] duration-200 hover:-translate-y-px hover:shadow-[0_12px_26px_-10px_rgba(15,23,42,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--accent)] active:translate-y-0"
               >
                 Sell now
                 <FiArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
               <Link
                 to="/explore"
-                className="inline-flex h-11 items-center justify-center rounded-xl border border-white/30 bg-white/10 px-5 text-[14.5px] font-semibold text-white backdrop-blur transition-colors duration-200 hover:border-white/50 hover:bg-white/[0.16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--accent)]"
+                className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl border border-white/30 bg-white/10 px-5 text-[14.5px] font-semibold text-white backdrop-blur transition-colors duration-200 hover:border-white/50 hover:bg-white/[0.16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--accent)]"
               >
                 Explore deals
               </Link>
@@ -223,10 +224,10 @@ const Footer = () => {
 
           {/* Legal bar */}
           <div className="mt-6 flex flex-col gap-3 border-t border-slate-200/80 pt-5 text-[12.5px] text-slate-500 sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:text-zinc-500">
-            <p>
+            <p className="min-w-0">
               © {year} Unideals. All rights reserved. <span className="hidden sm:inline">Made for students in India.</span>
             </p>
-            <div className="flex items-center gap-5">
+            <div className="flex shrink-0 items-center gap-5">
               <Link to="/termscondition?tab=terms" className={`rounded-sm transition-colors hover:text-slate-900 dark:hover:text-white ${FOCUS}`}>
                 Terms
               </Link>

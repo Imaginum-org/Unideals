@@ -110,15 +110,15 @@ function NightHero() {
         <NightMartIcon color className="relative h-14 w-14 sm:h-16 sm:w-16" />
       </div>
 
-      <div className="relative grid items-center gap-8 px-5 py-8 sm:px-10 sm:py-10 lg:min-h-[380px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8 lg:px-14 lg:py-8">
+      <div className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-8 px-5 py-8 sm:px-10 sm:py-10 lg:min-h-[380px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8 lg:px-14 lg:py-8">
         <div className="max-w-xl">
           <motion.h1
             id="night-hero-title"
             {...rise(reduceMotion, 0.05)}
-            className="pr-16 font-figtree text-[30px] font-bold leading-[1.08] tracking-[-0.03em] sm:text-[38px] lg:pr-0 lg:text-[44px]"
+            className="pr-16 font-figtree text-[27px] font-bold leading-[1.08] tracking-[-0.03em] min-[360px]:text-[30px] sm:text-[38px] lg:pr-0 lg:text-[44px]"
           >
             Gates shut?{" "}
-            <span className="relative whitespace-nowrap">
+            <span className="relative inline-block min-[360px]:whitespace-nowrap">
               <span className="text-white/75">Your block&apos;s open.</span>
               <svg aria-hidden="true" viewBox="0 0 220 12" preserveAspectRatio="none" className="absolute -bottom-1.5 left-0 h-2.5 w-full overflow-visible">
                 <motion.path
@@ -273,8 +273,8 @@ function Browse() {
             </h2>
             <p className={H2_SUB}>Posts end on their own, so what you see is up for grabs right now.</p>
           </div>
-          <div className="flex items-center gap-2">
-            <div role="tablist" aria-label="Kind of post" className="no-scrollbar flex gap-2 overflow-x-auto">
+          <div className="flex min-w-0 max-w-full items-center gap-2">
+            <div role="tablist" aria-label="Kind of post" className="no-scrollbar flex min-w-0 gap-2 overflow-x-auto">
               {TYPES.filter((t) => t.key !== "cash_swap" || status?.cashSwap?.enabled).map((t) => (
                 <button
                   key={t.key}

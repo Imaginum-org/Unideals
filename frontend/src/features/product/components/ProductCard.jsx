@@ -519,7 +519,7 @@ group-hover:scale-[1.05]${isReserved ? " opacity-80 saturate-50" : ""}`}
 
               {/* PRICE · MRP · Save N% on one line. On narrow cards the struck
                   MRP hides first so price and chip never wrap or clip. */}
-              <div className="mt-2 flex min-w-0 items-center gap-2">
+              <div className="pc-price-row mt-2 flex min-w-0 items-center gap-2">
                 <span className="pc-price shrink-0 whitespace-nowrap font-bold leading-none tabular-nums tracking-tight text-slate-950 dark:text-white">
                   ₹{formattedPrice.selling}
                 </span>
@@ -566,14 +566,14 @@ group-hover:scale-[1.05]${isReserved ? " opacity-80 saturate-50" : ""}`}
                     </span>
                   )}
                   {planBadge && (
-                    <span className={`shrink-0 rounded-full px-1.5 py-[3px] text-[9px] font-extrabold leading-none ${planBadge.cls}`}>
+                    <span className={`pc-plan shrink-0 rounded-full px-1.5 py-[3px] text-[9px] font-extrabold leading-none ${planBadge.cls}`}>
                       {planBadge.label}
                     </span>
                   )}
 
                   {/* Rating Badge (real data only) */}
                   {sellerRating !== null && (
-                    <div className="ml-0.5 flex shrink-0 items-center gap-0.5 rounded-md bg-amber-50 px-1.5 py-0.5 ring-1 ring-inset ring-amber-100 dark:bg-amber-500/10 dark:ring-amber-500/20">
+                    <div className="pc-rating ml-0.5 flex shrink-0 items-center gap-0.5 rounded-md bg-amber-50 px-1.5 py-0.5 ring-1 ring-inset ring-amber-100 dark:bg-amber-500/10 dark:ring-amber-500/20">
                       <FaStar className="text-amber-400 text-[10px]" />
                       <span className="pc-meta-sm font-semibold tabular-nums text-amber-700 dark:text-amber-300">
                         {sellerRating}
@@ -584,7 +584,7 @@ group-hover:scale-[1.05]${isReserved ? " opacity-80 saturate-50" : ""}`}
 
                 {/* Right Side: Location */}
                 {formattedLocation && (
-                  <div className="flex shrink-0 items-center justify-center gap-1 text-slate-500 dark:text-zinc-400">
+                  <div className="pc-loc-wrap flex shrink-0 items-center justify-center gap-1 text-slate-500 dark:text-zinc-400">
                     <IoLocationOutline size={14} className="text-slate-400 dark:text-zinc-500" />
                     <span className="pc-loc pc-meta-sm font-medium truncate max-w-[110px]">
                       {formattedLocation}

@@ -936,7 +936,7 @@ export default ProductDescription;
 /* ── Building blocks ── */
 
 function PrimaryCta({ isAvailable, reservedByOther, girlsBlocked, chatHref, className }) {
-  const base = "inline-flex items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-medium";
+  const base = "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-[15px] font-medium min-[360px]:px-4";
   if (reservedByOther || girlsBlocked || !isAvailable) {
     const label = reservedByOther ? "Reserved" : girlsBlocked ? "Girls only" : "No longer available";
     return (
@@ -957,8 +957,10 @@ function PrimaryCta({ isAvailable, reservedByOther, girlsBlocked, chatHref, clas
         className,
       )}
     >
-      <MessageSquareText className="h-[18px] w-[18px]" aria-hidden="true" />
-      Chat with seller
+      <MessageSquareText className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+      {/* 320px phones: the docked bar leaves ~130px, so the short label. */}
+      <span aria-hidden="true" className="min-[360px]:hidden">Chat</span>
+      <span className="sr-only min-[360px]:not-sr-only">Chat with seller</span>
     </Link>
   );
 }

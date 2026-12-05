@@ -6,6 +6,7 @@ import { ArrowLeft, OctagonAlert, Pencil } from "lucide-react";
 import AuthPageRightPart from "../components/AuthPageRightPart";
 import AuthMessageBanner from "../components/AuthMessageBanner";
 import AuthMobileBanner from "../components/AuthMobileBanner";
+import AuthMobileHeroArt from "../components/AuthMobileHeroArt.jsx";
 import AuthBrandLogo from "../components/AuthBrandLogo.jsx";
 import useSafeTimeout from "../../../hooks/useSafeTimeout.js";
 import ButtonLoader from "../../../components/ui/ButtonLoader.jsx";
@@ -159,7 +160,8 @@ function CheckEmail() {
     <div className="flex min-h-[100dvh] overflow-x-hidden select-none bg-[#F7F8FA] dark:bg-[#131313] md:h-[100dvh] md:overflow-hidden">
       {/* ── LEFT PANEL ── */}
       <div className="relative flex min-h-[100dvh] w-full flex-col bg-[#F7F8FA] font-figtree dark:bg-[#131313] md:h-full md:min-h-0 md:w-[44%] lg:w-[41%] xl:w-[41%] 2xl:w-[41%]">
-        <div className="relative flex min-h-[100dvh] flex-col bg-gradient-to-br from-[#2f35f4] to-[#7472f5] text-white md:h-full md:min-h-0 md:bg-none md:bg-[#F7F8FA] dark:md:bg-[#131313] md:text-[#111827]">
+        <div className="relative isolate flex min-h-[100dvh] flex-col bg-gradient-to-br from-[#2f35f4] to-[#7472f5] text-white md:h-full md:min-h-0 md:bg-none md:bg-[#F7F8FA] dark:md:bg-[#131313] md:text-[#111827]">
+          <AuthMobileHeroArt />
           <div className="flex shrink-0 items-center justify-center mt-[3.5vh] sm:mt-[4vh] md:justify-start md:mt-2 md:pl-4 xl:mt-4 xl:pl-7">
             <AuthBrandLogo />
           </div>
@@ -180,7 +182,7 @@ function CheckEmail() {
                   Check Your Email
                 </h2>
                 <p className="mt-1.5 font-figtree text-[0.75rem] leading-snug text-gray-700 transition-colors duration-300 dark:text-[#D6D6D6] sm:text-[0.8125rem] md:text-[0.72rem] lg:text-xs xl:text-[0.8rem] 2xl:text-[0.85rem]">
-                  We’ve sent a verification link to your email address.
+                  We’ve sent a verification link to your email address.{" "}
                   <br className="hidden sm:block" />
                   Please click the link to confirm your account.
                 </p>
@@ -216,7 +218,7 @@ function CheckEmail() {
                       type="button"
                       onClick={() => setIsEditingEmail(true)}
                       aria-label="Change email"
-                      className="flex shrink-0 items-center gap-1 text-[0.7rem] font-semibold text-[#393AF2] transition hover:text-[#2426C7]"
+                      className="-my-2 flex shrink-0 items-center gap-1 py-2 text-[0.7rem] font-semibold text-[#393AF2] transition hover:text-[#2426C7]"
                     >
                       <Pencil className="size-3" />
                       Change
@@ -249,7 +251,7 @@ function CheckEmail() {
                   <button
                     onClick={handleResend}
                     disabled={isResending || resendCooldown > 0}
-                    className="font-semibold text-blue-700 transition-colors hover:text-[#2426C7] disabled:opacity-50 dark:text-blue-400 dark:hover:text-blue-300"
+                    className="-my-2 py-2 font-semibold text-blue-700 transition-colors hover:text-[#2426C7] disabled:opacity-50 dark:text-blue-400 dark:hover:text-blue-300"
                   >
                     {isResending
                       ? <ButtonLoader loading loadingText="Sending…" />
@@ -280,7 +282,7 @@ function CheckEmail() {
               <div className="mt-[2.7vh] flex items-center justify-center md:mt-[1.8vh] lg:mt-2.5 xl:mt-3.5">
                 <Link
                   to="/signup"
-                  className="inline-flex items-center gap-1.5 text-[0.75rem] font-medium text-[#393AF2] transition hover:text-[#2426C7] sm:text-[0.8125rem] lg:text-xs xl:text-[0.8125rem]"
+                  className="-my-2 inline-flex items-center gap-1.5 py-2 text-[0.75rem] font-medium text-[#393AF2] transition hover:text-[#2426C7] sm:text-[0.8125rem] lg:text-xs xl:text-[0.8125rem]"
                 >
                   <ArrowLeft className="size-[0.875rem]" /> Back to Registration
                 </Link>

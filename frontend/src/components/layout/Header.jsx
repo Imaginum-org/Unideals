@@ -1381,7 +1381,8 @@ const Header = () => {
                   <CiSearch size={22} className="text-[#090A0B] dark:text-neutral-300" />
                 </button>
               <NightMartNavButton compact live={nightLive} />
-              <ThemeToggle size="sm" />
+              {/* 20px icon, ~36px tap area; negative margin keeps the row as is */}
+              <ThemeToggle size="sm" className="-m-2 p-2" />
               {isLoggedIn && (
                 <button
                   onClick={() => navigate("/notification")}
@@ -2008,11 +2009,13 @@ lg:pr-24"
               )}
             </div>
 
-            {/* Actions */}
-            <div className="flex min-w-0 flex-1 items-center">
+            {/* Actions. No min-w-0 here: the icon row keeps its own width and the
+                search box (flex-1 min-w-0) is what gives way on tablets, instead of
+                the icons spilling left over the search field. */}
+            <div className="flex flex-1 items-center">
               {isLoggedIn ? (
                 <>
-                  <div className="flex min-w-0 flex-1 items-center justify-end gap-1 pr-1 sm:gap-2 lg:gap-3 xl:gap-4">
+                  <div className="flex flex-1 items-center justify-end gap-1 pr-1 sm:gap-2 lg:gap-3 xl:gap-4">
                     <span
                       aria-hidden="true"
                       className="mr-1 hidden h-6 w-px bg-[#dbdde0] md:block dark:bg-neutral-800"

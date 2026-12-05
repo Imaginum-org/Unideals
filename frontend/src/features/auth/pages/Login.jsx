@@ -262,7 +262,7 @@ function Login() {
               {/* Divider */}
               <div className="my-[3vh] sm:my-4 md:my-[2.8vh] lg:my-3 xl:my-[3vh] 2xl:my-[3vh] flex items-center gap-3">
                 <div className="h-px flex-1 bg-slate-300/30 dark:bg-[#3A3A3A]" />
-                <span className="text-[0.5625rem] font-normal uppercase leading-tight tracking-[0.18em] text-gray-500 sm:text-[0.49rem] xl:text-[0.525rem] 2xl:text-[0.6rem]">
+                <span className="text-[0.625rem] font-normal uppercase leading-tight tracking-[0.18em] text-gray-500 2xl:text-[0.65rem]">
                   or continue with
                 </span>
                 <div className="h-px flex-1 bg-slate-300/30 dark:bg-[#3A3A3A]" />
@@ -342,7 +342,7 @@ function Login() {
                     />
                     <button
                       type="button"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 transition hover:text-[#393AF2] sm:right-4"
+                      className="absolute right-3 top-1/2 -mr-2 -translate-y-1/2 p-2 text-gray-500 transition hover:text-[#393AF2] sm:right-4"
                       onClick={() => setShowPassword(!showPassword)}
                       aria-label={
                         showPassword ? "Hide password" : "Show password"
@@ -362,7 +362,7 @@ function Login() {
               <div className="mt-[2.2vh] flex justify-end xl:mt-[2.9vh] 2xl:mt-[2.5vh]">
                 <Link
                   to="/forgot-password"
-                  className="text-[0.75rem] font-semibold text-[#393AF2] transition hover:text-[#2426C7] sm:text-xs md:text-[0.72rem] lg:text-xs xl:text-[0.75rem] 2xl:text-[0.759rem] "
+                  className="-my-2 inline-block py-2 text-[0.75rem] font-semibold text-[#393AF2] transition hover:text-[#2426C7] sm:text-xs md:text-[0.72rem] lg:text-xs xl:text-[0.75rem] 2xl:text-[0.759rem] "
                 >
                   Forgot password ?
                 </Link>
@@ -382,7 +382,7 @@ function Login() {
                 Don&apos;t have an account?{" "}
                 <Link
                   to="/signup"
-                  className="font-semibold text-blue-700 transition hover:text-[#2426C7]"
+                  className="-my-2 py-2 font-semibold text-blue-700 transition hover:text-[#2426C7]"
                 >
                   Sign up
                 </Link>
