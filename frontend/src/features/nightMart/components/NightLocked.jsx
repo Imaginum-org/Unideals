@@ -93,7 +93,7 @@ export default function NightLocked() {
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Unideals
         </button>
-        <NightThemeSwitch className="h-10 w-10 rounded-full" />
+        <NightThemeSwitch className="h-10 w-10 rounded-full text-[#111111] transition-colors duration-200 hover:bg-[#F3F4F6] dark:text-nd-ink2 dark:hover:bg-nd-raised" />
       </header>
 
       <main className="relative z-[1] mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-5 pb-16 pt-6 text-center">

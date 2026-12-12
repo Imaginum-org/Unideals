@@ -617,6 +617,7 @@ export const toPublicPost = (p, author = null, viewerId = null, thread = null) =
   cash_swap: p.type === "cash_swap" ? { direction: p.cash_swap?.direction, amount: p.cash_swap?.amount, fee: p.cash_swap?.fee || 0 } : null,
   floor: p.floor ?? null,
   meet_point: p.meet_point,
+  meet_spot: p.meet_point === "spot" && p.meet_spot?.name ? { name: p.meet_spot.name, detail: p.meet_spot.detail || "" } : null,
   status: p.status,
   responders_count: p.responders_count || 0,
   expires_at: p.expires_at,
@@ -647,6 +648,22 @@ const nightImage = (image, userId) => {
 };
 
 const cleanText = (value, max) => maskNightText(String(value ?? "").replace(/\s+/g, " ").trim()).slice(0, max);
+
+/**
+ * Where to meet: one of the block presets, or "spot" with a name and a
+ * "how to find you" line (one of the student's pickup spots). Spot text is
+ * cleaned like the note (room and phone numbers masked) and screened.
+ */
+const meetFrom = async (ctx, nightKey, input) => {
+  if (input.meet_point !== "spot") {
+    return { meet_point: NIGHT_MEET_POINTS.includes(input.meet_point) ? input.meet_point : "block_lobby", meet_spot: { name: null, detail: null } };
+  }
+  const name = cleanText(input.meet_spot?.name, NIGHT_RULES.SPOT_NAME_MAX);
+  const detail = cleanText(input.meet_spot?.detail, NIGHT_RULES.SPOT_DETAIL_MAX);
+  if (name.length < 2) throw new AppError("Add the meet spot's name.", 400);
+  await screenPostText(ctx, nightKey, "", `${name} ${detail}`);
+  return { meet_point: "spot", meet_spot: { name, detail: detail || null } };
+};
 
 const screenPostText = async (ctx, nightKey, title, note) => {
   const text = `${title} ${note || ""}`;
@@ -721,7 +738,7 @@ export const createNightPost = async (userId, input = {}, now = new Date()) => {
     feed_key: feedKeyFor(hostel),
     night_key: window.nightKey,
     type,
-    meet_point: NIGHT_MEET_POINTS.includes(input.meet_point) ? input.meet_point : "block_lobby",
+    ...(await meetFrom(ctx, window.nightKey, input)),
   };
   let warnings = [];
 
@@ -1063,7 +1080,11 @@ export const updateNightPost = async (userId, postId, input = {}, now = new Date
     post.title_key = dupKey(title);
   }
   post.note = note;
-  if (wants("meet_point") && NIGHT_MEET_POINTS.includes(input.meet_point)) post.meet_point = input.meet_point;
+  if (wants("meet_point") && NIGHT_MEET_POINTS.includes(input.meet_point)) {
+    const meet = await meetFrom(ctx, window.nightKey, input);
+    post.meet_point = meet.meet_point;
+    post.meet_spot = meet.meet_spot;
+  }
   await post.save();
 
   const card = toPublicPost(post.toObject(), ctx.user, userId);
@@ -1209,11 +1230,14 @@ export const respondToNightPost = async (userId, postId, now = new Date()) => {
   await NightPost.updateOne({ _id: post._id }, { $inc: { responders_count: 1 } });
   await NightPost.updateOne({ _id: post._id, first_response_at: null }, { $set: { first_response_at: now } });
 
-  const meet = NIGHT_LABELS.meet_point[post.meet_point] || "the block lobby";
+  const meet =
+    post.meet_point === "spot" && post.meet_spot?.name
+      ? [post.meet_spot.name, post.meet_spot.detail].filter(Boolean).join(" (") + (post.meet_spot.detail ? ")" : "")
+      : (NIGHT_LABELS.meet_point[post.meet_point] || "the block lobby").toLowerCase();
   await pushNightSystemMessage(
     conversation,
     userId,
-    `🌙 Night Deals · ${blockLabel(ctx.hostel)} · "${post.title}". Meet at ${meet.toLowerCase()}. Never pay before you meet.`,
+    `🌙 Night Deals · ${blockLabel(ctx.hostel)} · "${post.title}". Meet at ${meet}. Never pay before you meet.`,
   );
   if (post.type === "cash_swap") await pushNightSystemMessage(conversation, userId, CASH_SAFETY_TEXT);
 

@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { FaPlus } from "react-icons/fa6";
-import { ArrowLeft, ArrowLeftRight, BadgeCheck, Hand, ImagePlus, MoonStar, Package, TriangleAlert, X } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, BadgeCheck, Building2, Hand, ImagePlus, Monitor, MoonStar, Package, Plus, ShieldCheck, Smartphone, TriangleAlert, X } from "lucide-react";
 import Seo from "../../../components/Seo.jsx";
 import ButtonLoader from "../../../components/ui/ButtonLoader.jsx";
+import Select from "../../../components/ui/Select.jsx";
+import axios from "../../../services/axiosInstance.js";
+import PickupSpotModal from "../../user/components/PickupSpotModal.jsx";
+import { createPickupSpot } from "../../user/api/userApi.js";
+import PhoneHandoffCard from "../../handoff/components/PhoneHandoffCard.jsx";
 import { toast } from "../../../components/ui/toast.js";
 import { useUser } from "../../../context/useUserContext.jsx";
 import { cn } from "../../../utils/cn.js";
@@ -26,6 +31,7 @@ const IDEAS = {
 const TYPE_ICON = { offer: Package, request: Hand, cash_swap: ArrowLeftRight };
 const NOT_FOOD = new Set(["appliance", "stationery", "electronics_accessory"]);
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_SPOTS = 3; // same cap as the Sell page's pickup spots
 const QUICK_AMOUNTS = [100, 200, 500, 1000, 2000];
 
 const blank = (type = "offer") => ({
@@ -38,6 +44,7 @@ const blank = (type = "offer") => ({
   mrp: "",
   note: "",
   meet_point: "block_lobby",
+  meet_spot: null, // { id, name, detail } when meet_point is "spot"
   is_cooked: false,
   direction: "need_cash",
   amount: "",
@@ -123,6 +130,27 @@ function Composer() {
   const aliveRef = useRef(true);
   const uploadSeq = useRef(0);
   const fileInput = useRef(null);
+  // "Upload a file" or "Use your phone" (QR handoff, like the Sell page).
+  const [photoSource, setPhotoSource] = useState("pc");
+
+  // Meet spot, like the Sell page's pickup: block presets plus my own
+  // saved pickup spots, and "Add pickup spot" with the same pop-up.
+  const [spots, setSpots] = useState([]);
+  const [spotModal, setSpotModal] = useState(false);
+  const [savingSpot, setSavingSpot] = useState(false);
+  const loadSpots = async () => {
+    try {
+      const res = await axios.get("/api/pickup-spots");
+      const list = res.data?.pickupSpots || [];
+      if (aliveRef.current) setSpots(list);
+      return list;
+    } catch {
+      return null; // the block presets still work
+    }
+  };
+  useEffect(() => {
+    loadSpots();
+  }, []);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -181,10 +209,61 @@ function Composer() {
     if (error) setError("");
   };
 
+  // A photo sent from the phone (already uploaded to my folder) replaces any other.
+  const phonePhoto = (images) => {
+    const img = images?.[0];
+    if (!img?.url) return;
+    dropPhoto();
+    const next = { preview: img.url, url: img.url, fileId: img.fileId || null };
+    photoRef.current = next;
+    setPhoto(next);
+    setUploading(false);
+    setPhotoSource("pc");
+    toast.success("Photo added from your phone.");
+  };
+
+  const meetValue = f.meet_point === "spot" && f.meet_spot ? `spot:${f.meet_spot.id}` : f.meet_point;
+  const meetOptions = [
+    ...MEET_POINTS.map((m) => ({ value: m.key, label: m.label })),
+    ...spots.map((s) => ({ value: `spot:${s._id}`, label: `${s.name}${s.isPrimary ? " (Primary)" : ""}`, description: s.detail || undefined })),
+  ];
+  const pickMeet = (value) => {
+    if (!String(value).startsWith("spot:")) {
+      set({ meet_point: value, meet_spot: null });
+      return;
+    }
+    const spot = spots.find((s) => `spot:${s._id}` === value);
+    if (spot) set({ meet_point: "spot", meet_spot: { id: spot._id, name: spot.name, detail: spot.detail || "" } });
+  };
+  const addSpot = async (data) => {
+    if (spots.length >= MAX_SPOTS) {
+      toast.error(`Maximum ${MAX_SPOTS} pickup spots allowed`);
+      return;
+    }
+    setSavingSpot(true);
+    try {
+      const res = await createPickupSpot(data);
+      const created = res.data?.pickupSpot || res.data?.data || null;
+      const list = (await loadSpots()) || [];
+      const spot = (created?._id && list.find((s) => String(s._id) === String(created._id))) || list.find((s) => s.name === data.name) || created;
+      if (spot?._id) set({ meet_point: "spot", meet_spot: { id: spot._id, name: spot.name, detail: spot.detail || "" } });
+      toast.success("Pickup spot added");
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to add pickup spot");
+      throw err; // keeps the pop-up open to retry
+    } finally {
+      setSavingSpot(false);
+    }
+  };
+  const meetBody = () =>
+    f.meet_point === "spot" && f.meet_spot
+      ? { meet_point: "spot", meet_spot: { name: f.meet_spot.name, detail: f.meet_spot.detail || undefined } }
+      : { meet_point: f.meet_point === "spot" ? "block_lobby" : f.meet_point };
+
   const chooseType = (type) => {
     if (type === f.type) return;
     if (type === "cash_swap") dropPhoto();
-    set({ ...blank(type), title: f.title, category: f.category, note: f.note, meet_point: f.meet_point });
+    set({ ...blank(type), title: f.title, category: f.category, note: f.note, meet_point: f.meet_point, meet_spot: f.meet_spot });
     setParams({ type }, { replace: true });
   };
 
@@ -239,7 +318,7 @@ function Composer() {
         setError(`Enter an amount from ${rupees(cash.min_amount)} to ${rupees(cash.max_amount)}, in ₹10 steps.`);
         return;
       }
-      body = { type: "cash_swap", cash_swap: { direction: f.direction, amount }, note: f.note.trim() || undefined, meet_point: f.meet_point };
+      body = { type: "cash_swap", cash_swap: { direction: f.direction, amount }, note: f.note.trim() || undefined, ...meetBody() };
     } else {
       if (f.title.trim().length < 2) {
         setError('Say what it is, e.g. "Maggi" or "Kettle for 30 min".');
@@ -258,7 +337,7 @@ function Composer() {
         price: priced ? price : 0,
         mrp: priced && mrp ? mrp : null,
         note: f.note.trim() || undefined,
-        meet_point: f.meet_point,
+        ...meetBody(),
         is_cooked: f.type === "offer" && f.is_cooked,
         ...(photo?.url ? { image: { url: photo.url, file_id: photo.fileId || undefined } } : {}),
       };
@@ -294,6 +373,7 @@ function Composer() {
   ) : null;
 
   return (
+    <>
     <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="flex min-w-0 flex-col gap-5">
         <Section title="What are you posting?">
@@ -487,6 +567,36 @@ function Composer() {
             </Section>
 
             <Section title="Photo" hint="Optional. A clear photo gets more replies.">
+              <div
+                role="tablist"
+                aria-label="Choose how to add the photo"
+                className="inline-flex w-full rounded-lg bg-neutral-100 p-1 dark:bg-nd-raised sm:w-auto sm:self-start"
+              >
+                {[
+                  { id: "pc", label: "Upload a file", icon: Monitor },
+                  { id: "mobile", label: "Use your phone", icon: Smartphone },
+                ].map(({ id, label, icon: Icon }) => {
+                  const on = photoSource === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      aria-selected={on}
+                      onClick={() => setPhotoSource(id)}
+                      className={cn(
+                        "inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-md px-4 font-figtree text-[13.5px] font-semibold transition-colors sm:flex-none",
+                        on
+                          ? "bg-white text-slate-900 shadow-sm dark:bg-nd-surface dark:text-nd-ink"
+                          : "text-slate-500 hover:text-slate-800 dark:text-nd-muted dark:hover:text-nd-ink",
+                      )}
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
               <input
                 ref={fileInput}
                 type="file"
@@ -517,7 +627,7 @@ function Composer() {
                     Change photo
                   </button>
                 </div>
-              ) : (
+              ) : photoSource !== "pc" ? null : (
                 <button
                   type="button"
                   onClick={() => fileInput.current?.click()}
@@ -543,12 +653,55 @@ function Composer() {
                   <span className="text-[12.5px] text-nd-faint">JPG, PNG or WEBP · tap or drop it here</span>
                 </button>
               )}
+              {/* Use your phone: QR handoff. Always mounted so the session and
+                  polling survive switching tabs; hidden otherwise. */}
+              <div className={photoSource === "mobile" ? "block" : "hidden"}>
+                <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 dark:border-nd-line2 dark:bg-nd-field sm:p-6">
+                  <PhoneHandoffCard bare onPhotos={phonePhoto} attachedCount={0} remainingSlots={1} disabled={uploading} />
+                </div>
+                {photo && <p className="mt-2 text-[12.5px] text-nd-muted">A photo sent from your phone replaces the one above.</p>}
+              </div>
             </Section>
           </>
         )}
 
-        <Section title="Meeting up">
-          <ChoiceGroup label="Meet at" options={MEET_POINTS} value={f.meet_point} onChange={(meet_point) => set({ meet_point })} />
+        <Section title="Meeting up" hint="Where you'll meet someone from your block.">
+          <div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 dark:border-nd-line dark:bg-nd-raised/60">
+                <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-slate-400 dark:text-nd-faint">
+                  <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Block
+                </p>
+                <p className="mt-1.5 text-[14.5px] font-semibold text-slate-900 dark:text-nd-ink">{status?.hostel?.name || block}</p>
+                <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-nd-muted">Only people in your block see this post.</p>
+              </div>
+
+              <div>
+                <p className={LABEL}>Meet spot</p>
+                <Select value={meetValue} onChange={pickMeet} placeholder="Choose a meet spot" ariaLabel="Choose where to meet" options={meetOptions} />
+                {f.meet_point === "spot" && f.meet_spot?.detail && <p className="mt-1.5 text-[12.5px] text-nd-muted">{f.meet_spot.detail}</p>}
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <button
+                    type="button"
+                    onClick={() => setSpotModal(true)}
+                    disabled={savingSpot || spots.length >= MAX_SPOTS}
+                    className="inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--accent-text)] hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    {spots.length === 0 ? "Add pickup spot" : "Add another"}
+                  </button>
+                  <Link to="/settings" className="text-[13px] font-medium text-slate-400 hover:text-slate-600 dark:text-nd-faint dark:hover:text-nd-ink3">
+                    Manage spots
+                  </Link>
+                </div>
+              </div>
+            </div>
+            <p className="mt-4 flex items-center gap-2 text-[12.5px] text-slate-500 dark:text-nd-muted">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
+              Meet inside your block, somewhere you both feel safe. Room numbers are hidden on posts.
+            </p>
+          </div>
           <div className="flex items-start gap-3 rounded-xl border border-[var(--accent-ring)] bg-[var(--accent-soft)] p-3.5">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#3838EC] text-white">
               <MoonStar className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -605,6 +758,10 @@ function Composer() {
         </div>
       </div>
     </form>
+
+    {/* Outside the post form: the pop-up's own form must not submit the post. */}
+    <PickupSpotModal isOpen={spotModal} onClose={() => setSpotModal(false)} onSave={addSpot} mode="create" />
+    </>
   );
 }
 

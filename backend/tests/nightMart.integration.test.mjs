@@ -300,6 +300,24 @@ await test("last night's post is still in the feed the next night, then ends at 
   const thirdNight = mins(NIGHT, 48 * 60); // 22:00 IST, Sun 6 Dec: it ended at 09:00
   assert.ok(!(await night.listNightFeed(viewer._id, {}, thirdNight)).posts.some((p) => p._id === post._id));
 });
+await test("meet at one of my pickup spots: name + detail, numbers masked, blank name refused", async () => {
+  const u = await resident(mhA);
+  const { post } = await night.createNightPost(
+    u._id,
+    offer({ title: "Spot chips", meet_point: "spot", meet_spot: { name: "Pantry, 3rd floor", detail: "Next to room 312, call 9876543210" } }),
+    NIGHT,
+  );
+  assert.equal(post.meet_point, "spot");
+  assert.equal(post.meet_spot.name, "Pantry, 3rd floor");
+  assert.ok(!/312|9876543210/.test(post.meet_spot.detail), post.meet_spot.detail);
+  await assert.rejects(
+    () => night.createNightPost(u._id, offer({ title: "Spot bread", meet_point: "spot", meet_spot: { name: " " } }), NIGHT),
+    /meet spot's name/,
+  );
+  const plain = await night.createNightPost(u._id, offer({ title: "Lobby milk", meet_point: "night_canteen", meet_spot: { name: "ignored" } }), NIGHT);
+  assert.equal(plain.post.meet_point, "night_canteen");
+  assert.equal(plain.post.meet_spot, null);
+});
 await test("admins can use Night Deals at any hour; students stay locked out", async () => {
   const admin = await resident(mhA, { role: "admin" });
   const s = await night.getNightStatus(admin._id, AFTERNOON);

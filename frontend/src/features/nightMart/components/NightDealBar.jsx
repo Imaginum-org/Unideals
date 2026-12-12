@@ -4,7 +4,7 @@ import ButtonLoader from "../../../components/ui/ButtonLoader.jsx";
 import { toast } from "../../../components/ui/toast.js";
 import { cn } from "../../../utils/cn.js";
 import { cancelNightThread, markNightDone, nightErrorOf, reportNightNoShow } from "../api/nightMartApi.js";
-import { meetLabel, rupees } from "../copy/nightMart.copy.js";
+import { meetText, rupees } from "../copy/nightMart.copy.js";
 
 const NO_SHOW_AFTER_MS = 15 * 60 * 1000;
 
@@ -58,7 +58,9 @@ export default function NightDealBar({ conversation, meId, onChanged }) {
           <p className="truncate text-[13px] font-semibold text-slate-900 dark:text-white">{what}</p>
           <p className="truncate text-[11.5px] text-slate-500 dark:text-zinc-400">
             Night Deals{night.hostel_code ? ` · ${night.hostel_code}` : ""}
-            {night.post?.meet_point ? ` · meet at ${meetLabel(night.post.meet_point).toLowerCase()}` : ""}
+            {night.post?.meet_point
+              ? ` · meet at ${night.post.meet_point === "spot" ? meetText(night.post) : meetText(night.post).toLowerCase()}`
+              : ""}
           </p>
         </div>
         {status === "done" ? (

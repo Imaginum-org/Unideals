@@ -140,7 +140,7 @@ export const getConversationById = async (conversationId, userId = null) => {
   const [deal, nightPost] = await Promise.all([
     isNight ? null : Deal.findOne({ conversation_id: conversation._id }).lean(),
     isNight
-      ? NightPost.findById(conversation.product_id).select("status remaining quantity expires_at meet_point type").lean()
+      ? NightPost.findById(conversation.product_id).select("status remaining quantity expires_at meet_point meet_spot type").lean()
       : null,
   ]);
   const me = userId ? String(userId) : null;
@@ -172,6 +172,7 @@ export const getConversationById = async (conversationId, userId = null) => {
                   quantity: nightPost.quantity,
                   expires_at: nightPost.expires_at,
                   meet_point: nightPost.meet_point,
+                  meet_spot: nightPost.meet_point === "spot" ? nightPost.meet_spot || null : null,
                   type: nightPost.type,
                 }
               : null,

@@ -8,7 +8,7 @@ import { NIGHT_NAME } from "../copy/nightMart.copy.js";
  * Night Deals' own light/dark switch (dark by default). Shows what you'd
  * switch to; the new theme grows out of the button (circular reveal).
  */
-export default function NightThemeSwitch({ className }) {
+export default function NightThemeSwitch({ className, iconClass = "size-[20px]" }) {
   const { nightTheme, toggleNightTheme } = useNight();
   const light = nightTheme === "light";
   return (
@@ -18,7 +18,7 @@ export default function NightThemeSwitch({ className }) {
       aria-label={light ? `Switch ${NIGHT_NAME} to dark mode` : `Switch ${NIGHT_NAME} to light mode`}
       title={light ? "Dark mode" : "Light mode"}
       className={cn(
-        "relative grid shrink-0 place-items-center overflow-hidden text-nd-ink2 transition-colors duration-200 hover:bg-nd-raised hover:text-nd-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]",
+        "relative grid shrink-0 place-items-center overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]",
         className,
       )}
     >
@@ -31,7 +31,7 @@ export default function NightThemeSwitch({ className }) {
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           className="grid place-items-center"
         >
-          {light ? <Moon className="size-[19px]" aria-hidden="true" /> : <Sun className="size-[20px]" aria-hidden="true" />}
+          {light ? <Moon className={iconClass} aria-hidden="true" /> : <Sun className={iconClass} aria-hidden="true" />}
         </motion.span>
       </AnimatePresence>
     </button>

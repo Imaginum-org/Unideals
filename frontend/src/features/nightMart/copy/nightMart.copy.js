@@ -39,6 +39,8 @@ export const MEET_POINTS = [
   { key: "night_canteen", label: "Night canteen" },
 ];
 export const meetLabel = (key) => MEET_POINTS.find((m) => m.key === key)?.label || "Block lobby";
+/** Where to meet for a post: a block preset, or the author's own pickup spot. */
+export const meetText = (post) => (post?.meet_point === "spot" && post?.meet_spot?.name ? post.meet_spot.name : meetLabel(post?.meet_point));
 
 export const CASH_DIRECTIONS = [
   { key: "need_cash", label: "I need cash", hint: "You pay them by UPI, they hand you notes" },

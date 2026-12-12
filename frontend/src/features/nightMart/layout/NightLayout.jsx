@@ -6,7 +6,7 @@ import { useCampus } from "../../../context/CampusContext.jsx";
 import CampusGate from "../../campus/components/CampusGate.jsx";
 import GenderGate from "../../user/components/GenderGate.jsx";
 import { useNightStatus, useServerNow } from "../hooks/useNightMart.js";
-import { dayPageColor, sweepTo, useNightTheme } from "../hooks/useNightTheme.js";
+import { useNightTheme } from "../hooks/useNightTheme.js";
 import { NightContext } from "../context/NightContext.js";
 import NightSky from "../components/NightSky.jsx";
 import NightHeader from "../components/NightHeader.jsx";
@@ -16,7 +16,7 @@ import RulesSheet from "../components/RulesSheet.jsx";
 import BlockGate from "../components/BlockGate.jsx";
 import NightLocked from "../components/NightLocked.jsx";
 
-const THEME_COLOR = { dark: "#060914", light: "#F3F4FB" };
+const THEME_COLOR = { dark: "#060914", light: "#F7F8FA" };
 
 /**
  * Night Deals 🌙 is its own section: its own header, tabs and backdrop.
@@ -58,23 +58,9 @@ export default function NightLayout() {
 
   // Posting is a full page (/night/new). From a click, the blue Post
   // button grows into it.
-  const openComposer = useCallback(
-    (type = "offer", event) => {
-      const go = () => navigate(`/night/new?type=${type}`);
-      if (event?.currentTarget) sweepTo(event, "#3838EC", go, { duration: 420 });
-      else go();
-    },
-    [navigate],
-  );
-  // Back to Unideals: the day colour sweeps in from the button.
-  const leaveToDay = useCallback(
-    (event) => {
-      const go = () => navigate("/");
-      if (event?.currentTarget) sweepTo(event, dayPageColor(), go);
-      else go();
-    },
-    [navigate],
-  );
+  // Plain page changes, no full-screen transition.
+  const openComposer = useCallback((type = "offer") => navigate(`/night/new?type=${type}`), [navigate]);
+  const leaveToDay = useCallback(() => navigate("/"), [navigate]);
   const openPicker = useCallback(() => setPicker(true), []);
   const openRules = useCallback(() => setRules(true), []);
   const bumpFeed = useCallback(() => setFeedVersion((v) => v + 1), []);

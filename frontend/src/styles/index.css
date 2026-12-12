@@ -748,26 +748,28 @@
    forces one or the other (its own sun/moon toggle, dark by default), so
    every night screen follows it with a single class. ── */
 :root {
-  --nd-page: 243 244 251;
+  /* Light = the main site's own colours (page #F7F8FA, white cards,
+     #E1E5EA borders, #F3F4F6 fields, #111111 text). */
+  --nd-page: 247 248 250;
   --nd-deep: 255 255 255;
   --nd-field: 255 255 255;
   --nd-surface: 255 255 255;
-  --nd-surface2: 248 249 253;
-  --nd-raised: 239 241 248;
-  --nd-raised2: 229 232 243;
-  --nd-selected: 238 240 255;
-  --nd-line: 222 226 237;
-  --nd-line2: 205 211 228;
-  --nd-line3: 176 184 208;
-  --nd-ink: 15 23 42;
-  --nd-ink2: 30 41 59;
-  --nd-ink3: 51 65 85;
-  --nd-muted: 100 116 139;
-  --nd-faint: 148 163 184;
-  --nd-accent: 56 56 236;
-  --nd-tint: 15 23 42;
-  --nd-media-a: 236 238 255;
-  --nd-media-b: 246 247 253;
+  --nd-surface2: 250 250 251;
+  --nd-raised: 243 244 246;
+  --nd-raised2: 236 238 242;
+  --nd-selected: 240 240 254;
+  --nd-line: 225 229 234;
+  --nd-line2: 219 221 224;
+  --nd-line3: 196 200 207;
+  --nd-ink: 17 17 17;
+  --nd-ink2: 38 38 38;
+  --nd-ink3: 74 85 101;
+  --nd-muted: 106 114 130;
+  --nd-faint: 154 160 174;
+  --nd-accent: 46 75 255;
+  --nd-tint: 17 17 17;
+  --nd-media-a: 243 244 246;
+  --nd-media-b: 247 248 250;
 }
 .dark {
   --nd-page: 7 10 22;

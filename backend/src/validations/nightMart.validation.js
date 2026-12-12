@@ -42,6 +42,17 @@ const postFields = {
   mrp: z.union([z.null(), money]).optional(),
   return_by: z.union([z.string().datetime({ offset: true }), z.null()]).optional(),
   meet_point: z.enum(NIGHT_MEET_POINTS).optional(),
+  meet_spot: z
+    .union([
+      z
+        .object({
+          name: z.string().max(NIGHT_RULES.SPOT_NAME_MAX + 20),
+          detail: z.string().max(NIGHT_RULES.SPOT_DETAIL_MAX + 40).optional(),
+        })
+        .strict(),
+      z.null(),
+    ])
+    .optional(),
   image: z
     .union([z.object({ url: z.string().trim().url().max(500), file_id: z.string().trim().max(100).optional() }).strict(), z.null()])
     .optional(),

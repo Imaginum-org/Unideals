@@ -14,7 +14,7 @@ import {
   POST_NIGHTS,
   formatTime,
   formatWhen,
-  meetLabel,
+  meetText,
   postLife,
   priceLine,
   respondLabel,
@@ -313,8 +313,9 @@ export default function NightPostPage() {
 
             <dl className={cn(NIGHT_PANEL, "divide-y divide-nd-line px-4 py-1")}>
               <Detail icon={MapPin} label="Meet at">
-                {meetLabel(post.meet_point)}
+                {meetText(post)}
                 {post.floor !== null && post.floor !== undefined ? ` · floor ${post.floor}` : ""}
+                {post.meet_spot?.detail ? <span className="block font-normal text-nd-muted">{post.meet_spot.detail}</span> : null}
               </Detail>
               {post.return_by && (
                 <Detail icon={CalendarClock} label="Return by">

@@ -21,7 +21,7 @@ export const BTN_ON_BRAND_GLASS = `${SELL_SHAPE} bg-white/15 text-[#FCFCFC] ring
 export const NIGHT_PANEL = "rounded-2xl border border-nd-line bg-nd-surface";
 export const ICON_BTN =
   "relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-nd-ink2 transition-colors duration-200 hover:bg-nd-raised";
-export const DIVIDER = "h-6 w-px shrink-0 bg-nd-line";
+export const DIVIDER = "h-6 w-px shrink-0 bg-[#dbdde0] dark:bg-nd-line";
 
 // Section heading, same as "Shop by Category".
 export const H2 = "font-figtree text-lg font-semibold tracking-tight text-nd-ink md:text-2xl";

@@ -45,6 +45,12 @@ const nightPostSchema = new Schema(
     },
     floor: { type: Number, default: null },
     meet_point: { type: String, enum: NIGHT_MEET_POINTS, default: "block_lobby" },
+    // Only for meet_point "spot": the pickup spot's name and how to find you.
+    meet_spot: {
+      _id: false,
+      name: { type: String, maxlength: 80, default: null },
+      detail: { type: String, maxlength: 180, default: null },
+    },
     // Optional photo (offers and requests, not cash swaps). Uploaded to the
     // author's own ImageKit folder; the URL is checked against it.
     image: {

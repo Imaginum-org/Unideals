@@ -27,7 +27,9 @@ export const NIGHT_CATEGORIES = Object.freeze([
   "other",
 ]);
 
-export const NIGHT_MEET_POINTS = Object.freeze(["block_lobby", "my_floor", "your_floor", "night_canteen"]);
+// "spot" = one of the student's own pickup spots (name + how to find you),
+// picked like the Sell page's pickup spot.
+export const NIGHT_MEET_POINTS = Object.freeze(["block_lobby", "my_floor", "your_floor", "night_canteen", "spot"]);
 
 export const NIGHT_POST_STATUS = Object.freeze({
   OPEN: "open",
@@ -110,6 +112,8 @@ export const NIGHT_RULES = Object.freeze({
   MAX_MRP: 100000,
   TITLE_MAX: 80,
   NOTE_MAX: 300,
+  SPOT_NAME_MAX: 80, // same limits as a pickup spot
+  SPOT_DETAIL_MAX: 180,
   POST_PURGE_MS: 30 * 24 * 60 * 60 * 1000, // posts kept 30 days for report evidence
   REPORTS_PER_HOUR: 10,
 });
@@ -146,6 +150,7 @@ export const NIGHT_LABELS = Object.freeze({
     my_floor: "My floor",
     your_floor: "Your floor",
     night_canteen: "Night canteen",
+    spot: "A spot",
   },
   cash_direction: { need_cash: "Needs cash, will pay by UPI", need_upi: "Has cash, wants UPI" },
 });

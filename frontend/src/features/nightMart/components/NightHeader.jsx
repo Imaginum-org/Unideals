@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CiSearch } from "react-icons/ci";
 import { FaPlus } from "react-icons/fa6";
 import { LuLock, LuMessageSquare } from "react-icons/lu";
-import { ArrowUpRight, Building2, ChevronDown, ChevronLeft, ClipboardList, ShieldCheck } from "lucide-react";
+import { Building2, ChevronDown, ChevronLeft, ClipboardList, ShieldCheck } from "lucide-react";
 import Wordmark from "../../../components/ui/Wordmark.jsx";
 import AvatarComponent from "../../../components/common/AvatarComponent.jsx";
 import { MsgDropdown, ProfileDropdown } from "../../../components/layout/Header.jsx";
@@ -76,18 +76,18 @@ export function NightSearch({ className, shortcut = false }) {
 
   return (
     <form role="search" onSubmit={submit} className={cn("relative min-w-0", className)}>
-      <CiSearch size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-nd-ink3" aria-hidden="true" />
+      <CiSearch size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#090A0B] dark:text-nd-ink3" aria-hidden="true" />
       <input
         ref={inputRef}
         type="search"
         value={text}
         onChange={(e) => setDraft({ base: current, text: e.target.value.slice(0, 60) })}
         aria-label="Search posts in your block"
-        className="h-11 w-full min-w-0 rounded-xl border border-transparent bg-nd-raised pl-11 pr-4 font-figtree text-sm text-nd-ink outline-none transition-colors duration-200 hover:bg-nd-raised2 focus:bg-nd-surface focus:ring-4 focus:ring-[#3838EC]/25 [&::-webkit-search-cancel-button]:hidden lg:pr-24"
+        className="h-11 w-full min-w-0 rounded-xl border border-transparent bg-[#F3F4F6] pl-11 pr-4 font-figtree text-sm text-[#111111] outline-none transition-colors duration-200 hover:bg-[#ECEEF2] focus:bg-[#F7F8FA] focus:ring-4 focus:ring-[#3838EC]/10 dark:bg-nd-raised dark:text-nd-ink dark:hover:bg-nd-raised2 dark:focus:bg-nd-surface dark:focus:ring-[#3838EC]/25 [&::-webkit-search-cancel-button]:hidden lg:pr-24"
       />
       {!text && (
         <span className="pointer-events-none absolute left-11 top-1/2 flex max-w-[calc(100%-4rem)] -translate-y-1/2 items-center gap-1 truncate font-figtree text-sm lg:max-w-[calc(100%-7rem)]">
-          <span className="shrink-0 text-nd-faint">Search your block for</span>
+          <span className="shrink-0 text-[#9AA0AE] dark:text-nd-faint">Search your block for</span>
           <span className="relative inline-flex h-[22px] min-w-0 items-center overflow-hidden">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
@@ -96,7 +96,7 @@ export function NightSearch({ className, shortcut = false }) {
                 animate={{ y: 0, opacity: 1 }}
                 exit={reduceMotion ? { opacity: 0 } : { y: -14, opacity: 0 }}
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="truncate font-medium text-nd-accent"
+                className="truncate font-medium text-[#2E4BFF] dark:text-nd-accent"
               >
                 {WORDS[word]}
               </motion.span>
@@ -105,7 +105,7 @@ export function NightSearch({ className, shortcut = false }) {
         </span>
       )}
       {!text && shortcut && (
-        <div className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 items-center gap-1 rounded-md bg-nd-surface px-1.5 py-[3px] ring-1 ring-nd-line2 lg:flex">
+        <div className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 items-center gap-1 rounded-md bg-[#F7F8FA] px-1.5 py-[3px] shadow-[0_1px_2px_rgba(23,27,80,0.12)] ring-1 ring-[#E3E6EC] dark:bg-nd-surface dark:shadow-none dark:ring-nd-line2 lg:flex">
           {isMac ? (
             <>
               <kbd className="font-sans text-[10px] font-semibold leading-none text-nd-faint">⌘</kbd>
@@ -135,12 +135,10 @@ function BlockPill({ compact = false }) {
   const name = h?.active ? h.short_name || h.code : null;
   const label = nightStatusLabel(status, now);
   const changeUntil = h?.active ? h.freeChangeUntil || h.repickUntil : null;
-  const pill = cn(
-    "flex min-w-0 items-center gap-2 rounded-xl bg-nd-raised ring-1 ring-inset ring-nd-line2",
-    compact ? "h-9 px-3" : "px-4 py-2.5",
-  );
-  const text = cn("min-w-0 truncate whitespace-nowrap font-semibold text-nd-ink", compact ? "text-[13px]" : "hidden text-sm md:block");
-  const icon = <Building2 className={cn("shrink-0 text-nd-accent", compact ? "size-4" : "size-[18px]")} aria-hidden="true" />;
+  // Built exactly like the main navbar's campus pill (no border or ring).
+  const pill = cn("flex min-w-0 items-center gap-2 rounded-xl bg-[#F3F4F6] dark:bg-nd-raised", compact ? "h-9 px-3" : "px-4 py-2.5");
+  const text = cn("min-w-0 truncate whitespace-nowrap font-semibold text-[#111111] dark:text-nd-ink", compact ? "text-[13px]" : "hidden text-sm md:block");
+  const icon = <Building2 className={cn("shrink-0 text-[#2E4BFF] dark:text-[#A5B0FF]", compact ? "size-4" : "size-[18px]")} aria-hidden="true" />;
 
   if (!name || changeUntil) {
     return (
@@ -148,11 +146,11 @@ function BlockPill({ compact = false }) {
         type="button"
         onClick={openPicker}
         title={name ? `Change your block (you can until ${formatDay(changeUntil)})` : "Pick your hostel block"}
-        className={cn(pill, "group transition-colors duration-200 hover:bg-nd-raised2")}
+        className={cn(pill, "group transition-colors duration-200 hover:bg-[#ECEEF4] dark:hover:bg-nd-raised2")}
       >
         {icon}
         <span className={text}>{name || "Pick your block"}</span>
-        <ChevronDown className="size-3.5 shrink-0 text-nd-muted transition-colors group-hover:text-nd-accent" aria-hidden="true" />
+        <ChevronDown className="size-3.5 shrink-0 text-neutral-500 transition-colors group-hover:text-[#2E4BFF] dark:text-nd-muted dark:group-hover:text-[#A5B0FF]" aria-hidden="true" />
       </button>
     );
   }
@@ -160,7 +158,7 @@ function BlockPill({ compact = false }) {
     <div title={`Your block · ${label.long}. Moved rooms? Request a change in Settings.`} className={cn(pill, "cursor-default")}>
       {icon}
       <span className={text}>{name}</span>
-      <LuLock size={12} className="shrink-0 text-nd-faint" aria-label="Locked" />
+      <LuLock size={12} className="shrink-0 text-neutral-400 dark:text-nd-faint" aria-label="Locked" />
     </div>
   );
 }
@@ -259,7 +257,7 @@ function usePopover() {
  * Chats: the main navbar's small messages box (newest five), showing my
  * night chats. A row opens that chat; "View all chats" opens the inbox.
  */
-function ChatBox({ buttonClass, iconClass = "size-[21px]" }) {
+function ChatBox({ buttonClass, iconClass }) {
   const navigate = useNavigate();
   const chatBadge = useChatUnread(true);
   const { open, setOpen, ref } = usePopover();
@@ -302,7 +300,7 @@ function ChatBox({ buttonClass, iconClass = "size-[21px]" }) {
         aria-label={chatBadge > 0 ? `Chats, ${chatBadge} unread` : "Chats"}
         aria-expanded={open}
         title="Chats"
-        className={cn(buttonClass, open && "bg-nd-surface text-nd-ink shadow-sm")}
+        className={cn(buttonClass, open && "bg-[#F3F4F6] dark:bg-nd-raised")}
       >
         <LuMessageSquare className={iconClass} aria-hidden="true" />
         {chatBadge > 0 && (
@@ -337,40 +335,35 @@ function ChatBox({ buttonClass, iconClass = "size-[21px]" }) {
   );
 }
 
+/** The main navbar's round icon buttons (bell, messages), as-is in light. */
+const ICON_BTN = "relative shrink-0 rounded-full p-2 transition-colors duration-200 hover:bg-[#F3F4F6] dark:hover:bg-nd-raised";
+const ICON = "size-[22px] text-[#111111] dark:text-nd-ink2";
+
 /**
- * Back to Unideals, as a pill. Hover fills it with the day colours from
- * the left (a small sunrise); a click sweeps the whole screen into the day
- * site from the pill.
+ * Back to Unideals: the main navbar's "Night Deals" button, mirrored (same
+ * light grey fill and shape). A click sweeps the screen into the day site.
  */
-function DayPill() {
+function UnidealsButton() {
   const { leaveToDay } = useNight();
   return (
     <button
       type="button"
       onClick={leaveToDay}
-      title={`Leave ${NIGHT_NAME}`}
+      title="Back to Unideals"
       aria-label={`Leave ${NIGHT_NAME}, back to Unideals`}
-      className="group relative isolate flex h-10 shrink-0 items-center gap-2 overflow-hidden rounded-xl border border-nd-line2 bg-nd-raised pl-2 pr-3 text-[13.5px] font-semibold text-nd-ink2 transition-colors duration-300 hover:border-transparent hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] dark:hover:text-[#3838EC]"
+      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#F4F5F7] px-2 text-sm font-medium text-[#111111] transition-colors duration-200 hover:bg-[#ECEDF1] dark:bg-white/[0.06] dark:text-nd-ink2 dark:hover:bg-white/10 lg:pl-2.5 lg:pr-3.5"
     >
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 -z-10 origin-left scale-x-0 bg-[linear-gradient(90deg,#3838EC,#5B5BF5)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100 dark:bg-[linear-gradient(90deg,#FFE6A3,#FFFFFF_55%)]"
-      />
-      <img src="/logo.svg" alt="" className="h-6 w-6 shrink-0 rounded-md bg-white p-0.5 transition-transform duration-500 group-hover:rotate-[-8deg]" />
-      <span className="hidden lg:inline">Unideals</span>
-      <ArrowUpRight className="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+      <img src="/logo.svg" alt="" className="size-[22px] shrink-0 rounded-[6px] bg-white" />
+      <span className="hidden whitespace-nowrap lg:inline">Unideals</span>
     </button>
   );
 }
 
-const DOCK_BTN =
-  "relative grid h-9 w-9 shrink-0 place-items-center rounded-lg text-nd-ink3 transition-colors duration-200 hover:bg-nd-surface hover:text-nd-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)]";
-
 /**
- * The Night Deals navbar: the main Unideals navbar's layout and controls
- * (floating rounded bar, wordmark | pill, search, Sell-style button, avatar
- * menu), on the night palette. My block sits where the campus pill does.
- * Night tools (your posts, chats, light/dark) sit together in one dock.
+ * The Night Deals navbar, built like the main Unideals navbar: floating
+ * rounded bar, wordmark | block pill (where the campus pill sits) | search,
+ * then divider | Unideals | light/dark | Your posts | Chats | divider, then
+ * Post + avatar. Light mode uses the main navbar's own colours.
  */
 export default function NightHeader() {
   const { pathname } = useLocation();
@@ -378,12 +371,12 @@ export default function NightHeader() {
   const admin = adminAccess ? nightStatusLabel(status, now) : null;
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-nd-line bg-nd-deep/90 pt-[env(safe-area-inset-top)] font-figtree backdrop-blur-xl sm:border-0 sm:bg-transparent sm:px-[4.5vw] sm:pt-3 sm:backdrop-blur-none">
-      <div className="mx-auto flex h-14 w-full min-w-0 max-w-[var(--page-max)] items-center justify-between px-5 sm:h-16 sm:rounded-2xl sm:border sm:border-nd-line sm:bg-nd-surface/95 sm:px-5 sm:shadow-[0_10px_36px_-16px_rgba(15,23,42,0.35)] sm:backdrop-blur-xl dark:sm:shadow-[0_10px_36px_-16px_rgba(0,0,0,0.8)]">
+    <nav className="sticky top-0 z-50 border-b border-neutral-200/80 bg-white/90 pt-[env(safe-area-inset-top)] font-figtree backdrop-blur-xl dark:border-nd-line dark:bg-nd-deep/90 sm:border-0 sm:bg-transparent sm:px-[4.5vw] sm:pt-3 sm:backdrop-blur-none sm:dark:bg-transparent">
+      <div className="mx-auto flex h-14 w-full min-w-0 max-w-[var(--page-max)] items-center justify-between px-5 sm:h-16 sm:rounded-2xl sm:border sm:border-[#ECEEF3] sm:bg-[#F7F8FA] sm:px-5 sm:shadow-[0_10px_36px_-16px_rgba(23,27,80,0.22)] sm:dark:border-nd-line sm:dark:bg-nd-surface/95 sm:dark:shadow-[0_10px_36px_-16px_rgba(0,0,0,0.8)] sm:dark:backdrop-blur-xl">
         {/* Phones: back to Unideals, the mark and my block; light/dark and chats on the right. */}
         <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:hidden">
           <div className="flex min-w-0 items-center gap-2">
-            <button type="button" onClick={leaveToDay} aria-label="Back to Unideals" className="-ml-2 grid h-10 w-9 shrink-0 place-items-center rounded-full text-nd-ink3 active:scale-95">
+            <button type="button" onClick={leaveToDay} aria-label="Back to Unideals" className="-ml-2 grid h-10 w-9 shrink-0 place-items-center rounded-full text-[#111111] active:scale-95 dark:text-nd-ink3">
               <ChevronLeft className="h-6 w-6" aria-hidden="true" />
             </button>
             <Link to="/night" className="shrink-0" aria-label={`${NIGHT_NAME} home`}>
@@ -392,12 +385,12 @@ export default function NightHeader() {
             <BlockPill compact />
           </div>
           <div className="flex shrink-0 items-center">
-            <NightThemeSwitch className="h-10 w-10 rounded-full" />
-            <ChatBox buttonClass="relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-nd-ink3" iconClass="size-[22px]" />
+            <NightThemeSwitch className={ICON_BTN} iconClass={ICON} />
+            <ChatBox buttonClass={ICON_BTN} iconClass={ICON} />
           </div>
         </div>
 
-        {/* Desktop: wordmark | my block | search | night dock | Unideals | Post + avatar. */}
+        {/* Desktop: wordmark | my block | search | Unideals, light/dark, your posts, chats | Post + avatar. */}
         <div className="hidden w-full min-w-0 flex-nowrap items-center gap-2 sm:flex md:gap-3 lg:gap-4">
           <div className="flex min-w-0 shrink-0 items-center gap-3">
             <Link
@@ -416,7 +409,7 @@ export default function NightHeader() {
             <span aria-hidden="true" className={DIVIDER} />
             <BlockPill />
             {admin && (
-              <span title={admin.long} className="hidden items-center gap-1 rounded-lg bg-amber-500/15 px-2 py-1 text-[11.5px] font-bold text-amber-700 ring-1 ring-inset ring-amber-500/25 dark:text-amber-300 xl:inline-flex">
+              <span title={admin.long} className="hidden items-center gap-1 text-[12px] font-semibold text-amber-700 dark:text-amber-300 xl:inline-flex">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Admin view
               </span>
             )}
@@ -424,35 +417,36 @@ export default function NightHeader() {
 
           <NightSearch shortcut className="w-full max-w-[220px] flex-1 sm:max-w-[160px] md:max-w-[200px] lg:max-w-[300px] xl:ml-2 xl:max-w-[400px]" />
 
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-2 lg:gap-3">
-            <div role="group" aria-label={`${NIGHT_NAME} tools`} className="flex items-center gap-0.5 rounded-xl border border-nd-line bg-nd-raised/70 p-[3px]">
+          <div className="flex flex-1 items-center">
+            <div className="flex flex-1 items-center justify-end gap-1 pr-1 sm:gap-2 lg:gap-3 xl:gap-4">
+              <span aria-hidden="true" className={cn(DIVIDER, "mr-1 hidden md:block")} />
+              <UnidealsButton />
+              <NightThemeSwitch className={ICON_BTN} iconClass={ICON} />
               <NavLink
                 to="/night/mine"
                 aria-label="Your posts"
                 title="Your posts"
-                className={({ isActive }) => cn(DOCK_BTN, isActive && "bg-nd-surface text-nd-ink shadow-sm")}
+                className={({ isActive }) => cn(ICON_BTN, isActive && "bg-[#F3F4F6] dark:bg-nd-raised")}
               >
-                <ClipboardList className="size-[19px]" aria-hidden="true" />
+                <ClipboardList className={ICON} aria-hidden="true" />
               </NavLink>
-              <ChatBox buttonClass={DOCK_BTN} iconClass="size-[19px]" />
-              <NightThemeSwitch className="h-9 w-9 rounded-lg" />
+              <ChatBox buttonClass={ICON_BTN} iconClass={ICON} />
+              <span aria-hidden="true" className={cn(DIVIDER, "mr-1 hidden sm:mr-2 md:block lg:mr-3 xl:mr-4")} />
             </div>
-            <DayPill />
-          </div>
 
-          <div className="ml-1 flex shrink-0 items-center gap-2 sm:gap-3">
-            {canPost && pathname !== "/night/new" ? (
-              <button
-                type="button"
-                onClick={(e) => openComposer("offer", e)}
-                className="group relative flex shrink-0 items-center gap-2 overflow-hidden rounded-lg bg-[#3838EC] px-3 py-2 text-sm font-medium text-[#FCFCFC] shadow-[0_10px_24px_-12px_rgba(56,56,236,0.9)] transition-all duration-200 hover:scale-[1.02] hover:bg-[#2f2fd9] md:px-4 md:text-base lg:px-5"
-              >
-                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 skew-x-[-20deg] bg-white/25 transition-[left] duration-700 ease-out group-hover:left-[130%]" />
-                <span>Post</span>
-                <FaPlus className="size-3 transition-transform duration-300 group-hover:rotate-90" aria-hidden="true" />
-              </button>
-            ) : null}
-            <ProfileMenu />
+            <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+              {canPost && pathname !== "/night/new" ? (
+                <button
+                  type="button"
+                  onClick={(e) => openComposer("offer", e)}
+                  className="flex shrink-0 items-center gap-2 rounded-lg bg-[#3838EC] px-3 py-2 text-sm font-medium text-[#FCFCFC] transition-all duration-200 hover:scale-[1.02] md:px-4 md:text-base lg:px-5"
+                >
+                  <span>Post</span>
+                  <FaPlus className="size-3" aria-hidden="true" />
+                </button>
+              ) : null}
+              <ProfileMenu />
+            </div>
           </div>
         </div>
       </div>

@@ -189,15 +189,16 @@ function CategoryTile({ value, label, active, onClick }) {
       role="tab"
       aria-selected={active}
       onClick={onClick}
+      // The home page's category tile (Category.jsx): white, #E1E5EA border,
+      // a shadow on hover and no border colour change. The picked tile just
+      // gets a plain blue border.
       className={cn(
-        "group flex aspect-[9/8] w-24 flex-col items-center justify-center gap-3 rounded-xl border font-figtree transition-all duration-300 ease-out hover:shadow-lg active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3838EC] focus-visible:ring-offset-2 focus-visible:ring-offset-nd-page md:w-28 lg:w-32",
-        active
-          ? "border-[#3838EC] bg-nd-selected shadow-[0_10px_28px_-14px_rgba(56,56,236,0.9)]"
-          : "border-nd-line bg-nd-surface hover:border-[#3838EC] hover:bg-nd-surface2",
+        "group flex aspect-[9/8] w-24 shrink-0 flex-col items-center justify-center gap-2 rounded-xl border bg-white py-2.5 font-figtree transition-all duration-300 ease-out hover:shadow-lg active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3838EC] focus-visible:ring-offset-2 focus-visible:ring-offset-nd-page dark:bg-nd-surface dark:hover:bg-nd-surface2 md:w-28 md:gap-3 lg:w-32 xl:w-32",
+        active ? "border-[#3838EC]" : "border-[#E1E5EA] dark:border-nd-line",
       )}
     >
       <NightCategoryIcon value={value} className="h-10 w-10 transition-transform duration-300 group-hover:scale-110 lg:h-12 lg:w-12" />
-      <span className="line-clamp-2 px-1 text-center text-xs font-semibold text-nd-ink sm:text-sm md:text-base xl:text-sm">{label}</span>
+      <span className="line-clamp-2 px-1 text-center text-xs font-semibold text-[#4A5565] dark:text-nd-ink sm:text-sm md:text-base xl:text-sm">{label}</span>
     </button>
   );
 }
