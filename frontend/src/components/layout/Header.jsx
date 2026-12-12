@@ -46,10 +46,10 @@ import {
 } from "../../features/notification/utils/notificationMeta.js";
 import { productPath } from "../../utils/productPath.js";
 import NightMartNavButton from "../../features/nightMart/components/NightMartNavButton.jsx";
-import NightMartIcon from "../../features/nightMart/components/NightMartIcon.jsx";
 import { useNightStatus } from "../../features/nightMart/hooks/useNightMart.js";
 
-const ProfileDropdown = ({
+// Exported for the Night Deals header, which shows the same menu.
+export const ProfileDropdown = ({
   userDetails,
   userLoading,
   onClose,
@@ -72,7 +72,6 @@ const ProfileDropdown = ({
       { to: "/wishlist", icon: <IoIosHeartEmpty />, label: "Wishlist" },
       { to: "/achievements", icon: <LuTrophy />, label: "Achievements" },
       { to: "/chat", icon: <FiMessageSquare />, label: "Messages" },
-      { to: "/night", icon: <NightMartIcon className="h-[1em] w-[1em]" />, label: "Night Mart" },
       { to: "/notification", icon: <LuBell />, label: "Notifications" },
     ],
     [
@@ -96,6 +95,7 @@ const ProfileDropdown = ({
         ease: [0.22, 1, 0.36, 1],
       }}
       className={`
+        profile-dropdown
         absolute
         -right-3
         top-full
@@ -485,8 +485,9 @@ const NotifDropdown = ({ items, unread, onOpen, onMarkAll, onViewAll }) => (
 );
 
 // Latest chats dropdown (mirrors the notification dropdown): newest 5
-// threads + View more. Rows jump straight into the thread.
-const MsgDropdown = ({ items, unread, loading, onOpen, onViewAll }) => (
+// threads + View more. Rows jump straight into the thread. Exported for the
+// Night Deals header, which shows its night chats in the same box.
+export const MsgDropdown = ({ items, unread, loading, onOpen, onViewAll, title = "Messages", emptyText = "No chats yet. Open a product and say hi.", viewAllLabel = "View all messages" }) => (
   <motion.div
     initial={{ opacity: 0, y: 8, scale: 0.98 }}
     animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -496,8 +497,9 @@ const MsgDropdown = ({ items, unread, loading, onOpen, onViewAll }) => (
       ease: [0.22, 1, 0.36, 1],
     }}
     role="menu"
-    aria-label="Messages"
+    aria-label={title}
     className="
+        msg-dropdown
         absolute
         -right-3
         top-full
@@ -519,7 +521,7 @@ const MsgDropdown = ({ items, unread, loading, onOpen, onViewAll }) => (
   >
     <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3.5">
       <p className="flex items-center gap-2 text-[15px] font-bold text-[#1F2937] dark:text-white">
-        Messages
+        {title}
         {unread > 0 && (
           <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#2E4BFF] px-1.5 text-[11px] font-bold text-white">
             {unread}
@@ -534,7 +536,7 @@ const MsgDropdown = ({ items, unread, loading, onOpen, onViewAll }) => (
       </p>
     ) : items.length === 0 ? (
       <p className="px-4 pb-4 pt-1 text-center text-[13px] font-medium text-neutral-400 dark:text-neutral-500">
-        No chats yet. Open a product and say hi.
+        {emptyText}
       </p>
     ) : (
       <div className="max-h-[320px] overflow-y-auto px-2 pb-1">
@@ -601,7 +603,7 @@ const MsgDropdown = ({ items, unread, loading, onOpen, onViewAll }) => (
         onClick={onViewAll}
         className="w-full rounded-lg bg-[#4B45FF]/10 px-4 py-2.5 text-[13px] font-bold text-[#2E40DC] transition-colors duration-150 hover:bg-[#4B45FF]/20 dark:bg-[#4B45FF]/20 dark:text-[#C3C9FF]"
       >
-        View all messages
+        {viewAllLabel}
       </button>
     </div>
   </motion.div>

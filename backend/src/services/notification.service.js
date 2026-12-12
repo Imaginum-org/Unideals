@@ -50,7 +50,7 @@ const DIRECT_TYPE_LABELS = {
   price_drop: "PRICE DROP",
   moderation: "MODERATION",
   welcome: "WELCOME",
-  night_mart: "NIGHT MART",
+  night_mart: "NIGHT DEALS",
 };
 
 const formatRelativeTime = (date) => {
@@ -452,7 +452,7 @@ export const notifyReporterOutcome = ({ reporterId, targetModel, targetLabel, ou
     targetModel === "Product"
       ? `the listing "${(targetLabel || "you reported").slice(0, 80)}"`
       : targetModel === "NightPost"
-        ? `the Night Mart post "${(targetLabel || "you reported").slice(0, 80)}"`
+        ? `the Night Deals post "${(targetLabel || "you reported").slice(0, 80)}"`
         : targetModel === "User"
         ? "the user you reported"
         : "your support request";

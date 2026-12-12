@@ -492,7 +492,7 @@ export const reviewHostelRequest = async (userId, action, note = null, now = new
     title: "Block change approved",
     message: `You're now in ${target.name}. Your photo has been deleted.`,
     actionUrl: "/night",
-    actionLabel: "Open Night Mart",
+    actionLabel: "Open Night Deals",
   }).catch(() => {});
   return { status: "approved", hostel: { _id: String(target._id), code: target.code, name: target.name } };
 };
@@ -561,10 +561,10 @@ export const adminSetNightBan = async (userId, { until, reason } = {}, now = new
     notifyUser({
       userId,
       type: "night_mart",
-      title: "You're paused from Night Mart",
-      message: `Night Mart is paused for you until ${value.toDateString()}.${reason ? ` Reason: ${String(reason).slice(0, 200)}` : ""}`,
+      title: "You're paused from Night Deals",
+      message: `Night Deals is paused for you until ${value.toDateString()}.${reason ? ` Reason: ${String(reason).slice(0, 200)}` : ""}`,
       actionUrl: "/night",
-      actionLabel: "Open Night Mart",
+      actionLabel: "Open Night Deals",
     }).catch(() => {});
   }
   emitToUser(userId, "night:status", { changed: true });
@@ -668,10 +668,10 @@ export const moderateNightPost = async (postId, action, scope = null, now = new 
     notifyUser({
       userId: post.author_id,
       type: "night_mart",
-      title: "Your Night Mart post was removed",
-      message: `"${post.title}" was removed by our team for breaking the Night Mart rules.`,
+      title: "Your Night Deals post was removed",
+      message: `"${post.title}" was removed by our team for breaking the Night Deals rules.`,
       actionUrl: "/night",
-      actionLabel: "Open Night Mart",
+      actionLabel: "Open Night Deals",
     }).catch(() => {});
     return { status: post.status };
   }

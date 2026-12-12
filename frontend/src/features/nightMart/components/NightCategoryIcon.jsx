@@ -4,15 +4,17 @@
  * the category row looks like "Shop by Category".
  */
 const ART = {
-  // Everything: moon and stars
+  // All: four category tiles
   all: (
     <>
-      <path d="M27.6 7.2a16.8 16.8 0 1 0 13.6 23.6A13.2 13.2 0 0 1 27.6 7.2Z" fill="#F6C42B" />
-      <path d="M27.6 7.2a16.8 16.8 0 0 0-8.2 31.4A16.8 16.8 0 0 1 22.8 9a16.6 16.6 0 0 1 4.8-1.8Z" fill="#FBD866" />
-      <circle cx="17.4" cy="26.4" r="2.2" fill="#E3A719" />
-      <circle cx="24.6" cy="33.8" r="1.5" fill="#E3A719" />
-      <path d="M37.6 8.4l1.2 2.9 2.9 1.2-2.9 1.2-1.2 2.9-1.2-2.9-2.9-1.2 2.9-1.2 1.2-2.9Z" fill="#3D96F2" />
-      <circle cx="42" cy="22" r="1.4" fill="#7DBBFA" />
+      <rect x="6.5" y="6.5" width="15.5" height="15.5" rx="4.2" fill="#3D96F2" />
+      <path d="M14.25 6.5h3.55A4.2 4.2 0 0 1 22 10.7v7.1a4.2 4.2 0 0 1-4.2 4.2h-3.55Z" fill="#1F5FE0" />
+      <rect x="26" y="6.5" width="15.5" height="15.5" rx="4.2" fill="#F5A623" />
+      <path d="M33.75 6.5h3.55a4.2 4.2 0 0 1 4.2 4.2v7.1a4.2 4.2 0 0 1-4.2 4.2h-3.55Z" fill="#E3921A" />
+      <rect x="6.5" y="26" width="15.5" height="15.5" rx="4.2" fill="#34C38F" />
+      <path d="M14.25 26h3.55a4.2 4.2 0 0 1 4.2 4.2v7.1a4.2 4.2 0 0 1-4.2 4.2h-3.55Z" fill="#22A374" />
+      <circle cx="33.75" cy="33.75" r="7.75" fill="#E8473D" />
+      <path d="M33.75 26a7.75 7.75 0 0 1 0 15.5Z" fill="#C93A31" />
     </>
   ),
   // Maggi & instant food: noodle bowl with chopsticks and steam

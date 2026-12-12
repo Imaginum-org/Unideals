@@ -59,7 +59,12 @@ export const getFeed = handle("Night feed", (req) =>
   }),
 );
 export const getPost = handle("Night post", (req) => night.getNightPost(uid(req), req.params.postId));
-export const getMyPosts = handle("My night posts", (req) => night.listMyNightPosts(uid(req), { night: req.query.night }));
+export const getMyPosts = handle("My night posts", (req) =>
+  night.listMyNightPosts(uid(req), { night: req.query.night, scope: req.query.scope === "all" ? "all" : undefined }),
+);
+export const getMyDeals = handle("My night deals", (req) =>
+  night.listMyNightDeals(uid(req), { role: ["buying", "selling"].includes(req.query.role) ? req.query.role : undefined }),
+);
 export const createPost = handle("Posted", (req) => night.createNightPost(uid(req), req.body), 201);
 export const updatePost = handle("Post updated", (req) => night.updateNightPost(uid(req), req.params.postId, req.body));
 export const closePost = handle("Post closed", (req) => night.closeNightPost(uid(req), req.params.postId));

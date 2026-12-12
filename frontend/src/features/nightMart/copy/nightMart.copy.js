@@ -1,4 +1,6 @@
 // Night Mart 🌙 words in one place (labels mirror backend/src/config/nightMart.js).
+// Students see the feature as "Night Deals"; the code keeps the Night Mart name.
+export const NIGHT_NAME = "Night Deals";
 
 export const NIGHT_TYPES = [
   { key: "offer", label: "I have", hint: "Selling, lending or giving away" },
@@ -59,16 +61,16 @@ export const NIGHT_RULES_TEXT = [
   { title: "Nothing against hostel rules", body: "No alcohol, cigarettes, vapes, drugs, medicines or exam papers. Posts with them are blocked, and repeat tries earn a strike." },
   { title: "No room numbers in posts", body: "Posts never show your room. Share it in the chat only if you want to." },
   { title: "Fair prices", body: "Night prices can be a little higher, but don't gouge. Your block can report overpriced posts." },
-  { title: "Strikes", body: "No-shows, scams and banned items earn strikes. Three strikes in 30 days pauses Night Mart for you for 7 days." },
+  { title: "Strikes", body: "No-shows, scams and banned items earn strikes. Three strikes in 30 days pauses Night Deals for you for 7 days." },
 ];
 
 export const BLOCKER_COPY = {
   GENDER_REQUIRED: { title: "Set your gender first", body: "Blocks are men's or ladies' hostels, so we need your gender before you pick one.", action: { to: "/settings", label: "Open Settings" } },
-  HOSTEL_REQUIRED: { title: "Pick your hostel block", body: "Night Mart only shows posts from your own block." },
+  HOSTEL_REQUIRED: { title: "Pick your hostel block", body: "Night Deals only shows posts from your own block." },
   HOSTEL_INACTIVE: { title: "Pick your block again", body: "Your block was changed by the campus team. Pick the block you live in now." },
   HOSTEL_GENDER_MISMATCH: { title: "Pick your block again", body: "Your saved block doesn't match your account any more." },
-  NIGHT_BANNED: { title: "You're paused from Night Mart", body: "You can use it again once the pause ends." },
-  RULES_NOT_ACCEPTED: { title: "Quick rules first", body: "Read and accept the Night Mart rules to start." },
+  NIGHT_BANNED: { title: "You're paused from Night Deals", body: "You can use it again once the pause ends." },
+  RULES_NOT_ACCEPTED: { title: "Quick rules first", body: "Read and accept the Night Deals rules to start." },
 };
 
 export const formatTime = (d) =>
@@ -78,6 +80,36 @@ export const formatDay = (d) =>
   d ? new Date(d).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) : "";
 
 export const rupees = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
+
+/** "Sun, 9:00 am" */
+export const formatWhen = (d) =>
+  d ? `${new Date(d).toLocaleDateString("en-IN", { weekday: "short" })}, ${formatTime(d)}` : "";
+
+/** Countdown clock: "04:12:09", or "1d 02:12:09" past a day. */
+export const formatCountdown = (ms) => {
+  const s = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+  const d = Math.floor(s / 86400);
+  const hms = [Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, "0")).join(":");
+  return d ? `${d}d ${hms}` : hms;
+};
+
+// Every post stays up for this many nights (backend NIGHT_POST_NIGHTS).
+export const POST_NIGHTS = 2;
+
+/**
+ * How long a post has left, counted in nights: "2 nights" on the night
+ * it's posted, "Last night" on the second, minutes in the final hour.
+ * `title` is the exact end, for tooltips.
+ */
+export const postLife = (post, now = Date.now()) => {
+  const end = post?.expires_at ? new Date(post.expires_at).getTime() : 0;
+  const left = end - now;
+  const title = end ? `Up till ${formatWhen(end)}` : "";
+  if (!end || left <= 0) return { short: "Ended", long: "Ended", title, soon: true, live: false };
+  if (left < 60 * 60 * 1000) return { short: formatLeft(left), long: `${formatLeft(left)} left`, title, soon: true, live: true };
+  if (left > 14 * 60 * 60 * 1000) return { short: `${POST_NIGHTS} nights`, long: `Up for ${POST_NIGHTS} nights`, title, soon: false, live: true };
+  return { short: "Last night", long: `Last night · ends ${formatTime(end)}`, title, soon: false, live: true };
+};
 
 /** "1h 20m", "12m", "45s" */
 export const formatLeft = (ms) => {
@@ -113,6 +145,14 @@ export const respondLabel = (post) => {
 export const nightStatusLabel = (status, now = Date.now()) => {
   if (!status) return { tone: "loading", short: "…", long: "" };
   if (!status.enabled) return { tone: "off", short: "Not on yet", long: "Not on for your campus yet" };
+  // Admins can open it any time; say it's closed for students.
+  if (status.adminAccess) {
+    return {
+      tone: "admin",
+      short: "Admin",
+      long: status.opensAt ? `Admin view · opens for students at ${formatTime(status.opensAt)}` : "Admin view · closed for students",
+    };
+  }
   if (status.isOpen) {
     if (status.reason === "always_open") return { tone: "open", short: "Open", long: "Open all day" };
     const left = status.closesAt ? new Date(status.closesAt).getTime() - now : null;
@@ -149,8 +189,24 @@ export const CATEGORY_TINT = {
 
 /** Kind badge on cards and the post page. */
 export const NIGHT_BADGE = {
-  offer: { label: "Has", cls: "bg-emerald-400/15 text-emerald-200 ring-emerald-300/25", chip: "bg-zinc-900/85 text-emerald-300 ring-emerald-400/30", dot: "bg-emerald-400" },
-  request: { label: "Needs", cls: "bg-sky-400/15 text-sky-200 ring-sky-300/25", chip: "bg-zinc-900/85 text-sky-300 ring-sky-400/30", dot: "bg-sky-400" },
-  cash_swap: { label: "Cash ⇄ UPI", short: "Cash", cls: "bg-amber-300/15 text-amber-100 ring-amber-200/25", chip: "bg-zinc-900/85 text-amber-300 ring-amber-400/30", dot: "bg-amber-400" },
+  offer: {
+    label: "Has",
+    cls: "bg-emerald-500/10 text-emerald-700 ring-emerald-500/25 dark:bg-emerald-400/15 dark:text-emerald-200 dark:ring-emerald-300/25",
+    chip: "bg-zinc-900/85 text-emerald-300 ring-emerald-400/30",
+    dot: "bg-emerald-400",
+  },
+  request: {
+    label: "Needs",
+    cls: "bg-sky-500/10 text-sky-700 ring-sky-500/25 dark:bg-sky-400/15 dark:text-sky-200 dark:ring-sky-300/25",
+    chip: "bg-zinc-900/85 text-sky-300 ring-sky-400/30",
+    dot: "bg-sky-400",
+  },
+  cash_swap: {
+    label: "Cash ⇄ UPI",
+    short: "Cash",
+    cls: "bg-amber-500/10 text-amber-800 ring-amber-500/25 dark:bg-amber-300/15 dark:text-amber-100 dark:ring-amber-200/25",
+    chip: "bg-zinc-900/85 text-amber-300 ring-amber-400/30",
+    dot: "bg-amber-400",
+  },
 };
 export const MODE_LABEL = { lend: "Lending", free: "Free", borrow: "Borrow" };

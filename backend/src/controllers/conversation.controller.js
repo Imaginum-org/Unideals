@@ -38,13 +38,14 @@ export const getUnreadCount = async (req, res, next) => {
 
 export const listConversations = async (req, res, next) => {
   try {
-    const { role = "all", search = "", page = "1", limit = "30" } = req.query;
+    const { role = "all", search = "", page = "1", limit = "30", kind = "all" } = req.query;
     const result = await conversationService.getUserConversations({
       userId: req.userId,
       role: ["all", "buying", "selling"].includes(role) ? role : "all",
       search,
       page,
       limit,
+      kind: ["all", "night", "product"].includes(kind) ? kind : "all",
     });
     return res.status(200).json({
       success: true,

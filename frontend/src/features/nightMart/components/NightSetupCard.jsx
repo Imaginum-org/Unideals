@@ -8,7 +8,7 @@ import { BTN_PRIMARY, NIGHT_PANEL } from "../ui/nightUi.js";
 /** What's still missing before I can use Night Mart (block, rules, pause), with the fix. */
 export default function NightSetupCard() {
   const { blocker, status, openPicker, openRules } = useNight();
-  const copy = BLOCKER_COPY[blocker] || { title: "Night Mart isn't ready for you yet", body: "" };
+  const copy = BLOCKER_COPY[blocker] || { title: "Night Deals isn't ready for you yet", body: "" };
   const action =
     blocker === "HOSTEL_REQUIRED" || blocker === "HOSTEL_INACTIVE" || blocker === "HOSTEL_GENDER_MISMATCH"
       ? { label: "Pick your block", onClick: openPicker, icon: Building2 }
@@ -22,8 +22,8 @@ export default function NightSetupCard() {
           <CircleAlert className="h-[18px] w-[18px]" aria-hidden="true" />
         </span>
         <div>
-          <p className="font-figtree text-[15px] font-semibold text-white">{copy.title}</p>
-          <p className="mt-0.5 text-[13px] text-zinc-400">
+          <p className="font-figtree text-[15px] font-semibold text-nd-ink">{copy.title}</p>
+          <p className="mt-0.5 text-[13px] text-nd-muted">
             {copy.body}
             {blocker === "NIGHT_BANNED" && status?.bannedUntil ? ` Back on ${formatDay(status.bannedUntil)}.` : ""}
           </p>

@@ -89,6 +89,7 @@ router.post("/rules/accept", writeLimiter, validate(acceptRulesSchema), c.accept
 // Posts (feed is always my block)
 router.get("/feed", readLimiter, c.getFeed);
 router.get("/my-posts", readLimiter, c.getMyPosts);
+router.get("/my-deals", readLimiter, c.getMyDeals);
 router.post("/posts", writeLimiter, validate(createPostSchema), c.createPost);
 router.get("/posts/:postId", readLimiter, c.getPost);
 router.patch("/posts/:postId", writeLimiter, validate(updatePostSchema), c.updatePost);

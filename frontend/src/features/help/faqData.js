@@ -250,28 +250,28 @@ export const FAQ_CATEGORIES = [
   },
   {
     id: "night-mart",
-    title: "Night Mart",
+    title: "Night Deals",
     icon: "moon",
     questions: [
       {
-        q: "What is Night Mart?",
+        q: "What is Night Deals?",
         a: "A late-night market inside your hostel block. After the gates close you can post what you have (Maggi, a kettle, a charger), ask for what you need, or swap cash for UPI with people in your own block. It only opens at night, at the times your campus sets.",
       },
       {
-        q: "Who can see my Night Mart posts?",
+        q: "Who can see my Night Deals posts?",
         a: "Only students who live in your block. Your posts show your first name, the meet point and (if you turn it on) your floor. Room numbers, phone numbers and your last name are never shown.",
       },
       {
         q: "Can I change my hostel block?",
-        a: "You pick your block once, and you can fix a mistake once in the first 24 hours. After that it's locked. If you move rooms, send a block-change request with your hostel ID or allotment slip from Settings → Night Mart.",
+        a: "You pick your block once, and you can fix a mistake once in the first 24 hours. After that it's locked. If you move rooms, send a block-change request with your hostel ID or allotment slip from Settings → Night Deals.",
       },
       {
         q: "How do cash ⇄ UPI swaps work?",
         a: "Post how much cash you need (or have), between your campus's limits, in ₹10 steps. Swaps are exact, with no fee. Meet in person, count the notes together and check the money arrived in your bank app before handing over cash. Screenshots can be faked. Cash swaps need the college-verified tick.",
       },
       {
-        q: "What can't I post on Night Mart?",
-        a: "Anything against hostel rules: alcohol, cigarettes, vapes, drugs, medicines and exam papers. These posts are blocked, and repeated attempts earn a strike. Three strikes in 30 days pause Night Mart for you for 7 days.",
+        q: "What can't I post on Night Deals?",
+        a: "Anything against hostel rules: alcohol, cigarettes, vapes, drugs, medicines and exam papers. These posts are blocked, and repeated attempts earn a strike. Three strikes in 30 days pause Night Deals for you for 7 days.",
       },
     ],
   },

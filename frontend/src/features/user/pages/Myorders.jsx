@@ -6,6 +6,9 @@ import { toast } from "../../../components/ui/toast.js";
 import { acquireSocket, releaseSocket } from "../../../services/realtime.js";
 import EmptyState from "../../../components/ui/EmptyState.jsx";
 import { Compass, Plus } from "lucide-react";
+import NightSectionSwitch, { useNightSection } from "../../nightMart/components/account/NightSectionSwitch.jsx";
+import NightOrdersSection from "../../nightMart/components/account/NightOrdersSection.jsx";
+import { NIGHT_NAME } from "../../nightMart/copy/nightMart.copy.js";
 
 const MODES = ["Buying", "Selling"];
 const STATUS_CHIPS = ["All", "Active", "Completed", "Cancelled"];
@@ -13,6 +16,8 @@ const STATUS_CHIPS = ["All", "Active", "Completed", "Cancelled"];
 
 function Myorders() {
   const [mode, setMode] = useState("Selling");
+  // Marketplace or Night Deals (?section=night).
+  const { section, setSection, available: nightAvailable } = useNightSection();
 
   // ---- Deals (synced with chat: same Deal source) ----
   const [orders, setOrders] = useState([]);
@@ -105,8 +110,9 @@ function Myorders() {
 
   return (
     <AccountLayout
-      seoTitle="Orders | Unideals"
+      seoTitle={section === "night" ? `Orders · ${NIGHT_NAME} | Unideals` : "Orders | Unideals"}
       title="Orders"
+      description={section === "night" ? `Your ${NIGHT_NAME} chats: what you got from your block and what you handed over` : undefined}
 
       actions={
         <TabBar
@@ -118,6 +124,12 @@ function Myorders() {
         />
       }
     >
+      {nightAvailable ? <NightSectionSwitch className="mb-5" value={section} onChange={setSection} /> : null}
+
+      {section === "night" ? (
+        <NightOrdersSection role={mode === "Buying" ? "buying" : "selling"} />
+      ) : (
+      <>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <TabBar
           ariaLabel="Order status"
@@ -173,6 +185,8 @@ function Myorders() {
             <OrderDealCard key={o.conversationId} order={o} onChanged={() => loadOrders(true)} />
           ))}
         </div>
+      )}
+      </>
       )}
     </AccountLayout>
   );

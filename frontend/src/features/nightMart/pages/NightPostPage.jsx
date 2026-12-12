@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, CalendarClock, ChevronRight, Clock, Flag, MapPin, MessageCircle, Package, ShieldCheck, Users, X } from "lucide-react";
+import { ArrowLeft, CalendarClock, ChevronRight, Clock, Flag, MapPin, MessageCircle, MoonStar, Package, ShieldCheck, Users, X } from "lucide-react";
 import Seo from "../../../components/Seo.jsx";
 import VerifiedTick from "../../../components/common/VerifiedTick.jsx";
 import ButtonLoader from "../../../components/ui/ButtonLoader.jsx";
@@ -11,9 +11,11 @@ import {
   MODE_LABEL,
   NIGHT_BADGE,
   categoryOf,
-  formatLeft,
+  POST_NIGHTS,
   formatTime,
+  formatWhen,
   meetLabel,
+  postLife,
   priceLine,
   respondLabel,
 } from "../copy/nightMart.copy.js";
@@ -34,9 +36,9 @@ const SAFETY = [
 function Detail({ icon: Icon, label, children }) {
   return (
     <div className="flex items-start gap-3 py-2.5">
-      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
-      <dt className="w-24 shrink-0 text-[13px] text-zinc-400">{label}</dt>
-      <dd className="min-w-0 flex-1 text-[13.5px] font-medium text-zinc-100">{children}</dd>
+      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-nd-faint" aria-hidden="true" />
+      <dt className="w-24 shrink-0 text-[13px] text-nd-muted">{label}</dt>
+      <dd className="min-w-0 flex-1 text-[13.5px] font-medium text-nd-ink">{children}</dd>
     </div>
   );
 }
@@ -57,7 +59,7 @@ function MoreFromBlock({ post }) {
         <h2 id="more-night" className={H2}>
           {cat ? `More ${(cat.short || cat.label).toLowerCase()} in your block` : "More from your block"}
         </h2>
-        <Link to={category ? `/night?cat=${category}` : "/night"} className="inline-flex shrink-0 items-center gap-0.5 font-figtree text-sm font-semibold text-[var(--accent-text)] hover:text-white">
+        <Link to={category ? `/night?cat=${category}` : "/night"} className="inline-flex shrink-0 items-center gap-0.5 font-figtree text-sm font-semibold text-[var(--accent-text)] hover:text-nd-ink">
           See all <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
@@ -125,13 +127,13 @@ export default function NightPostPage() {
     return (
       <div className={GUTTER}>
         <div className={cn(PAGE, "grid gap-6 pt-5 lg:grid-cols-2 lg:pt-8")}>
-          <div className="browse-shimmer aspect-square rounded-2xl bg-[#12162A] lg:aspect-[5/4]" />
+          <div className="browse-shimmer aspect-square rounded-2xl bg-nd-surface lg:aspect-[5/4]" />
           <div className="flex flex-col gap-3">
-            <div className="h-6 w-24 rounded-lg bg-[#1A1F38]" />
-            <div className="h-9 w-3/4 rounded bg-[#1A1F38]" />
-            <div className="h-8 w-32 rounded bg-[#1A1F38]" />
-            <div className="mt-4 h-11 w-48 rounded-lg bg-[#1A1F38]" />
-            <div className="h-40 rounded-2xl bg-[#12162A]" />
+            <div className="h-6 w-24 rounded-lg bg-nd-raised" />
+            <div className="h-9 w-3/4 rounded bg-nd-raised" />
+            <div className="h-8 w-32 rounded bg-nd-raised" />
+            <div className="mt-4 h-11 w-48 rounded-lg bg-nd-raised" />
+            <div className="h-40 rounded-2xl bg-nd-surface" />
           </div>
         </div>
       </div>
@@ -145,13 +147,13 @@ export default function NightPostPage() {
     const setup = Boolean(code) && !closed && code !== "NIGHT_POST_NOT_FOUND";
     return (
       <div className="mx-auto w-full max-w-xl px-5 pt-10">
-        <Seo title="Night Mart | Unideals" robots="noindex,nofollow" />
+        <Seo title="Night Deals | Unideals" robots="noindex,nofollow" />
         <section className={cn(NIGHT_PANEL, "flex flex-col items-center gap-2 px-6 py-12 text-center")}>
           <Package className="h-8 w-8 text-[var(--accent-text)]" aria-hidden="true" />
-          <h1 className="font-figtree text-[18px] font-semibold text-white">
-            {closed ? "This post has ended" : setup ? "Night Mart isn't ready for you yet" : "Post not found"}
+          <h1 className="font-figtree text-[18px] font-semibold text-nd-ink">
+            {closed ? "This post has ended" : setup ? "Night Deals isn't ready for you yet" : "Post not found"}
           </h1>
-          <p className="max-w-sm text-[13.5px] text-zinc-400">
+          <p className="max-w-sm text-[13.5px] text-nd-muted">
             {closed
                 ? "Someone got there first, or the post timed out."
                 : setup
@@ -159,7 +161,7 @@ export default function NightPostPage() {
                   : "It may have been removed, or it's from another block."}
           </p>
           <Link to="/night" className={cn(BTN_PRIMARY, "mt-3")}>
-            {setup ? "Go to Night Mart" : "Browse your block"}
+            {setup ? "Go to Night Deals" : "Browse your block"}
           </Link>
         </section>
       </div>
@@ -168,36 +170,36 @@ export default function NightPostPage() {
 
   const badge = NIGHT_BADGE[post.type] || NIGHT_BADGE.offer;
   const cat = post.type === "cash_swap" ? { emoji: "💵", label: "Cash ⇄ UPI", key: "" } : categoryOf(post.category);
-  const left = new Date(post.expires_at).getTime() - now;
-  const live = post.live !== false && left > 0;
-  const soon = live && left < 15 * 60 * 1000;
+  const life = postLife(post, now);
+  const live = post.live !== false && life.live;
+  const soon = live && life.soon;
   const struck = post.type === "offer" && post.mode === "sell" && post.mrp && post.mrp > post.price;
   const authorName = post.isMine ? "You" : post.author?.name || "Someone";
 
   return (
     <div className={GUTTER}>
       <div className={cn(PAGE, "flex flex-col gap-8 pt-4 sm:pt-6 lg:gap-12")}>
-        <Seo title={`${post.title} | Night Mart`} robots="noindex,nofollow" />
+        <Seo title={`${post.title} | Night Deals`} robots="noindex,nofollow" />
 
-        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 font-figtree text-[13px] text-zinc-400">
-          <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/night"))} aria-label="Back" className="-ml-1.5 mr-1 grid h-9 w-9 place-items-center rounded-full hover:bg-[#1A1F38] hover:text-white sm:hidden">
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 font-figtree text-[13px] text-nd-muted">
+          <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/night"))} aria-label="Back" className="-ml-1.5 mr-1 grid h-9 w-9 place-items-center rounded-full hover:bg-nd-raised hover:text-nd-ink sm:hidden">
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </button>
-          <Link to="/night" className="shrink-0 hover:text-white">
-            Night Mart
+          <Link to="/night" className="shrink-0 hover:text-nd-ink">
+            Night Deals
           </Link>
           <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <Link to={cat.key ? `/night?cat=${cat.key}` : "/night?type=cash_swap"} className="shrink-0 hover:text-white">
+          <Link to={cat.key ? `/night?cat=${cat.key}` : "/night?type=cash_swap"} className="shrink-0 hover:text-nd-ink">
             {cat.short || cat.label}
           </Link>
           <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 sm:block" aria-hidden="true" />
-          <span className="hidden min-w-0 truncate text-zinc-200 sm:block">{post.title}</span>
+          <span className="hidden min-w-0 truncate text-nd-ink2 sm:block">{post.title}</span>
         </nav>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10">
           {/* Picture */}
           <div className="lg:sticky lg:top-24 lg:self-start">
-            <div className="relative aspect-square overflow-hidden rounded-2xl border border-[#232A45] bg-[#12162A] lg:aspect-[5/4]">
+            <div className="relative aspect-square overflow-hidden rounded-2xl border border-nd-line bg-nd-surface lg:aspect-[5/4]">
               <NightMedia post={post} iconClass="h-40 w-40 sm:h-52 sm:w-52" eager />
               {!live && (
                 <div className="absolute inset-0 grid place-items-center bg-black/55">
@@ -211,42 +213,42 @@ export default function NightPostPage() {
           <div className="flex min-w-0 flex-col gap-5">
             <div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className={cn("inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-semibold leading-none ring-1", badge.chip)}>
+                <span className={cn("inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-semibold leading-none ring-1", badge.cls)}>
                   <span className={cn("h-1.5 w-1.5 rounded-full", badge.dot)} aria-hidden="true" />
                   {badge.label}
                 </span>
-                {MODE_LABEL[post.mode] && <span className="rounded-lg bg-[#1A1F38] px-2.5 py-1 text-[12px] font-medium leading-none text-zinc-200 ring-1 ring-[#2A3256]">{MODE_LABEL[post.mode]}</span>}
-                {post.is_cooked && <span className="rounded-lg bg-orange-500/15 px-2.5 py-1 text-[12px] font-medium leading-none text-orange-300">Home-cooked</span>}
-                <span className="rounded-lg bg-[#1A1F38] px-2.5 py-1 text-[12px] font-semibold leading-none text-[#8FA2FF] ring-1 ring-[#2A3256]">
+                {MODE_LABEL[post.mode] && <span className="rounded-lg bg-nd-raised px-2.5 py-1 text-[12px] font-medium leading-none text-nd-ink2 ring-1 ring-nd-line2">{MODE_LABEL[post.mode]}</span>}
+                {post.is_cooked && <span className="rounded-lg bg-orange-500/15 px-2.5 py-1 text-[12px] font-medium leading-none text-orange-700 dark:text-orange-300">Home-cooked</span>}
+                <span className="rounded-lg bg-nd-raised px-2.5 py-1 text-[12px] font-semibold leading-none text-nd-accent ring-1 ring-nd-line2">
                   {cat.emoji} {cat.short || cat.label}
                 </span>
               </div>
-              <h1 className="mt-3 break-words font-figtree text-[24px] font-bold leading-tight tracking-[-0.02em] text-white sm:text-[30px]">{post.title}</h1>
+              <h1 className="mt-3 break-words font-figtree text-[24px] font-bold leading-tight tracking-[-0.02em] text-nd-ink sm:text-[30px]">{post.title}</h1>
               <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <p className="font-figtree text-[28px] font-bold tabular-nums tracking-tight text-white sm:text-[32px]">{priceLine(post)}</p>
+                <p className="font-figtree text-[28px] font-bold tabular-nums tracking-tight text-nd-ink sm:text-[32px]">{priceLine(post)}</p>
                 {struck ? (
                   <>
-                    <p className="text-[15px] font-medium text-zinc-500 line-through decoration-zinc-600">₹{post.mrp}</p>
+                    <p className="text-[15px] font-medium text-nd-faint line-through decoration-nd-faint">₹{post.mrp}</p>
                     <span className="rounded-md bg-emerald-600 px-1.5 py-0.5 text-[12px] font-medium text-white">Save {Math.round(((post.mrp - post.price) / post.mrp) * 100)}%</span>
                   </>
                 ) : post.mrp ? (
-                  <p className="text-[14px] text-zinc-400">MRP ₹{post.mrp}</p>
+                  <p className="text-[14px] text-nd-muted">MRP ₹{post.mrp}</p>
                 ) : null}
-                {post.type === "offer" && post.mode === "sell" && post.quantity > 1 && <p className="text-[13px] text-zinc-400">each</p>}
+                {post.type === "offer" && post.mode === "sell" && post.quantity > 1 && <p className="text-[13px] text-nd-muted">each</p>}
               </div>
               <div className="mt-3 flex flex-wrap gap-2 text-[12.5px]">
-                <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1", soon ? "bg-amber-400/15 text-amber-200" : "bg-[#1A1F38] text-zinc-300")}>
-                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                  {live ? `${formatLeft(left)} left` : "Ended"}
+                <span title={life.title} className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1", soon ? "bg-amber-400/15 text-amber-700 dark:text-amber-200" : "bg-nd-raised text-nd-ink3")}>
+                  <MoonStar className="h-3.5 w-3.5" aria-hidden="true" />
+                  {live ? life.long : "Ended"}
                 </span>
                 {post.type === "offer" && post.quantity > 1 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1A1F38] px-3 py-1 text-zinc-300">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-nd-raised px-3 py-1 text-nd-ink3">
                     <Package className="h-3.5 w-3.5" aria-hidden="true" />
                     {post.remaining} of {post.quantity} left
                   </span>
                 )}
                 {post.responders_count > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1A1F38] px-3 py-1 text-zinc-300">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-nd-raised px-3 py-1 text-nd-ink3">
                     <Users className="h-3.5 w-3.5" aria-hidden="true" />
                     {post.responders_count} replied
                   </span>
@@ -258,7 +260,7 @@ export default function NightPostPage() {
             <div className="flex flex-col gap-2">
               {post.isMine ? (
                 <>
-                  <p className="text-[13px] text-zinc-400">This is your post. Replies open private chats with you.</p>
+                  <p className="text-[13px] text-nd-muted">This is your post. Replies open private chats with you.</p>
                   <div className="flex flex-wrap gap-3">
                     <Link to="/night/mine" className={BTN_PRIMARY}>
                       <MessageCircle className="h-4 w-4" aria-hidden="true" /> Chats on your posts
@@ -268,7 +270,7 @@ export default function NightPostPage() {
                         type="button"
                         onClick={() => close(post)}
                         disabled={closingId === post._id}
-                        className={cn(BTN_SECONDARY, "hover:text-red-300")}
+                        className={cn(BTN_SECONDARY, "hover:text-red-600 dark:hover:text-red-300")}
                       >
                         <ButtonLoader loading={closingId === post._id} loadingText="Closing…">
                           <X className="h-4 w-4" aria-hidden="true" /> Close post
@@ -293,23 +295,23 @@ export default function NightPostPage() {
                   </ButtonLoader>
                 </button>
               ) : (
-                <p className="rounded-xl bg-[#12162A] px-4 py-3 text-[13.5px] text-zinc-300 ring-1 ring-inset ring-[#232A45]">
-                  {live ? (status?.isOpen ? "You can't reply right now." : "Night Mart is closed right now.") : "This post has ended."}
+                <p className="rounded-xl bg-nd-surface px-4 py-3 text-[13.5px] text-nd-ink3 ring-1 ring-inset ring-nd-line">
+                  {live ? (status?.isOpen ? "You can't reply right now." : "Night Deals is closed right now.") : "This post has ended."}
                 </p>
               )}
               {!post.isMine && (
-                <p className="text-[12px] text-zinc-500">Opens a private chat with {post.author?.name || "them"}. Nobody else in the block sees it.</p>
+                <p className="text-[12px] text-nd-faint">Opens a private chat with {post.author?.name || "them"}. Nobody else in the block sees it.</p>
               )}
             </div>
 
             {post.note && (
               <div className={cn(NIGHT_PANEL, "px-4 py-3.5")}>
-                <p className="text-[12px] font-semibold uppercase tracking-wide text-zinc-500">Note</p>
-                <p className="mt-1 whitespace-pre-line break-words text-[14px] leading-relaxed text-zinc-200">{post.note}</p>
+                <p className="text-[12px] font-semibold uppercase tracking-wide text-nd-faint">Note</p>
+                <p className="mt-1 whitespace-pre-line break-words text-[14px] leading-relaxed text-nd-ink2">{post.note}</p>
               </div>
             )}
 
-            <dl className={cn(NIGHT_PANEL, "divide-y divide-[#232A45] px-4 py-1")}>
+            <dl className={cn(NIGHT_PANEL, "divide-y divide-nd-line px-4 py-1")}>
               <Detail icon={MapPin} label="Meet at">
                 {meetLabel(post.meet_point)}
                 {post.floor !== null && post.floor !== undefined ? ` · floor ${post.floor}` : ""}
@@ -320,7 +322,11 @@ export default function NightPostPage() {
                 </Detail>
               )}
               <Detail icon={Clock} label="Posted">
-                {formatTime(post.createdAt)} · {live ? `ends ${formatTime(post.expires_at)}` : "ended"}
+                {formatWhen(post.createdAt)}
+              </Detail>
+              <Detail icon={MoonStar} label={live ? "Up till" : "Ended"}>
+                {formatWhen(post.expires_at)}
+                {live ? <span className="font-normal text-nd-muted"> · up for {POST_NIGHTS} nights</span> : null}
               </Detail>
             </dl>
 
@@ -328,11 +334,11 @@ export default function NightPostPage() {
             <div className={cn(NIGHT_PANEL, "flex items-center gap-3 px-4 py-3.5")}>
               <AvatarComponent name={post.author?.name || authorName} imageUrl={post.author?.avatar || undefined} size="medium" className="shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1.5 font-figtree text-[14.5px] font-semibold text-white">
+                <p className="flex items-center gap-1.5 font-figtree text-[14.5px] font-semibold text-nd-ink">
                   <span className="truncate">{authorName}</span>
                   {post.author?.is_college_verified && <VerifiedTick verified size="xs" />}
                 </p>
-                <p className="text-[12.5px] text-zinc-400">
+                <p className="text-[12.5px] text-nd-muted">
                   Lives in your block
                   {post.author?.deals_done > 0 ? ` · ${post.author.deals_done} night deal${post.author.deals_done === 1 ? "" : "s"} done` : ""}
                 </p>
@@ -341,10 +347,10 @@ export default function NightPostPage() {
 
             {/* Safety */}
             <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.06] px-4 py-3.5">
-              <p className="flex items-center gap-2 font-figtree text-[13.5px] font-semibold text-emerald-200">
+              <p className="flex items-center gap-2 font-figtree text-[13.5px] font-semibold text-emerald-700 dark:text-emerald-200">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Swap safely
               </p>
-              <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-[13px] leading-relaxed text-zinc-300 marker:text-emerald-400/60">
+              <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-[13px] leading-relaxed text-nd-ink3 marker:text-emerald-400/60">
                 {SAFETY.map((tip) => (
                   <li key={tip}>{tip}</li>
                 ))}
@@ -352,7 +358,7 @@ export default function NightPostPage() {
             </div>
 
             {!post.isMine && (
-              <button type="button" onClick={() => setReporting(post)} className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-zinc-400 hover:text-red-300">
+              <button type="button" onClick={() => setReporting(post)} className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-nd-muted hover:text-red-600 dark:hover:text-red-300">
                 <Flag className="h-3.5 w-3.5" aria-hidden="true" /> Report this post
               </button>
             )}

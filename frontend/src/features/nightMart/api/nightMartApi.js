@@ -20,6 +20,8 @@ export const acceptNightRules = (version) => axios.post(`${BASE}/rules/accept`, 
 
 export const getNightFeed = (params = {}) => axios.get(`${BASE}/feed`, { params }).then(data);
 export const getMyNightPosts = (params = {}) => axios.get(`${BASE}/my-posts`, { params }).then(data);
+// Every night chat I'm in, for Orders → Night Deals (role: buying | selling).
+export const getMyNightDeals = (params = {}) => axios.get(`${BASE}/my-deals`, { params }).then(data);
 export const getNightPost = (postId) => axios.get(`${BASE}/posts/${postId}`).then(data);
 export const createNightPost = (body) => axios.post(`${BASE}/posts`, body).then(data);
 export const updateNightPost = (id, body) => axios.patch(`${BASE}/posts/${id}`, body).then(data);

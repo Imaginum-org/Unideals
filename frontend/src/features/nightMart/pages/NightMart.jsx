@@ -2,10 +2,10 @@ import { useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { FaPlus } from "react-icons/fa6";
-import { ArrowRight, Building2, Clock, Hand, Plus, RefreshCw, SearchX, ShieldCheck, Wallet, X } from "lucide-react";
+import { ArrowRight, Building2, Clock, Hand, MoonStar, Plus, RefreshCw, SearchX, ShieldCheck, Wallet, X } from "lucide-react";
 import Seo from "../../../components/Seo.jsx";
 import { cn } from "../../../utils/cn.js";
-import { NIGHT_CATEGORIES, nightStatusLabel } from "../copy/nightMart.copy.js";
+import { NIGHT_CATEGORIES, POST_NIGHTS, nightStatusLabel } from "../copy/nightMart.copy.js";
 import { useNightFeed } from "../hooks/useNightMart.js";
 import { useNightActions } from "../hooks/useNightActions.js";
 import { useNight } from "../context/NightContext.js";
@@ -44,7 +44,7 @@ const rise = (reduce, delay = 0) => ({
 });
 
 const HOW = [
-  { icon: Plus, title: "Post or browse", body: "Got extra Maggi? Need a kettle? Post it, or see what your block has." },
+  { icon: Plus, title: "Post or browse", body: `Got extra Maggi? Need a kettle? Post it (it stays up for ${POST_NIGHTS} nights), or see what your block has.` },
   { icon: Hand, title: "Reply and chat", body: "Tap a post to open a private chat. Agree where to meet in the block." },
   { icon: ShieldCheck, title: "Meet, swap, tap Done", body: "Pay when you meet, then both tap Done. That builds your night reputation." },
 ];
@@ -52,7 +52,7 @@ const HOW = [
 function HowItWorks() {
   return (
     <section className={cn(NIGHT_PANEL, "p-5 sm:p-6")}>
-      <h2 className="font-figtree text-base font-semibold text-white md:text-lg">How it works</h2>
+      <h2 className="font-figtree text-base font-semibold text-nd-ink md:text-lg">How it works</h2>
       <ol className="mt-4 grid gap-4 sm:grid-cols-3">
         {HOW.map(({ icon: Icon, title, body }) => (
           <li key={title} className="flex gap-3">
@@ -60,8 +60,8 @@ function HowItWorks() {
               <Icon className="h-4 w-4" aria-hidden="true" />
             </span>
             <div>
-              <p className="font-figtree text-[14px] font-semibold text-white">{title}</p>
-              <p className="mt-0.5 text-[13px] leading-relaxed text-zinc-400">{body}</p>
+              <p className="font-figtree text-[14px] font-semibold text-nd-ink">{title}</p>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-nd-muted">{body}</p>
             </div>
           </li>
         ))}
@@ -142,16 +142,16 @@ function NightHero() {
 
           {canPost && (
             <motion.div {...rise(reduceMotion, 0.2)} className="mt-6 flex flex-wrap gap-3">
-              <button type="button" onClick={() => openComposer("offer")} className={BTN_ON_BRAND}>
+              <button type="button" onClick={(e) => openComposer("offer", e)} className={BTN_ON_BRAND}>
                 <span>Post to your block</span>
                 <FaPlus className="size-3" aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => openComposer("request")} className={BTN_ON_BRAND_GLASS}>
+              <button type="button" onClick={(e) => openComposer("request", e)} className={BTN_ON_BRAND_GLASS}>
                 <span>I need something</span>
                 <ArrowRight className="size-3.5" aria-hidden="true" />
               </button>
               {cash && (
-                <button type="button" onClick={() => openComposer("cash_swap")} className={BTN_ON_BRAND_GLASS}>
+                <button type="button" onClick={(e) => openComposer("cash_swap", e)} className={BTN_ON_BRAND_GLASS}>
                   <Wallet className="size-4" aria-hidden="true" />
                   <span>Cash ⇄ UPI</span>
                 </button>
@@ -163,6 +163,7 @@ function NightHero() {
             {[
               { k: "when", icon: Clock, text: label.long || label.short },
               { k: "who", icon: Building2, text: blockName ? `Only ${blockName}` : "Only your block" },
+              { k: "life", icon: MoonStar, text: `Posts stay up ${POST_NIGHTS} nights` },
               { k: "pay", icon: ShieldCheck, text: "Pay when you meet" },
             ].map(({ k, icon: Icon, text }) => (
               <li key={k} className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -189,14 +190,14 @@ function CategoryTile({ value, label, active, onClick }) {
       aria-selected={active}
       onClick={onClick}
       className={cn(
-        "group flex aspect-[9/8] w-24 flex-col items-center justify-center gap-3 rounded-xl border font-figtree transition-all duration-300 ease-out hover:shadow-lg active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3838EC] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070A16] md:w-28 lg:w-32",
+        "group flex aspect-[9/8] w-24 flex-col items-center justify-center gap-3 rounded-xl border font-figtree transition-all duration-300 ease-out hover:shadow-lg active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3838EC] focus-visible:ring-offset-2 focus-visible:ring-offset-nd-page md:w-28 lg:w-32",
         active
-          ? "border-[#3838EC] bg-[#1A1F45] shadow-[0_10px_28px_-14px_rgba(56,56,236,0.9)]"
-          : "border-[#232A45] bg-[#12162A] hover:border-[#3838EC] hover:bg-[#161B33]",
+          ? "border-[#3838EC] bg-nd-selected shadow-[0_10px_28px_-14px_rgba(56,56,236,0.9)]"
+          : "border-nd-line bg-nd-surface hover:border-[#3838EC] hover:bg-nd-surface2",
       )}
     >
       <NightCategoryIcon value={value} className="h-10 w-10 transition-transform duration-300 group-hover:scale-110 lg:h-12 lg:w-12" />
-      <span className="line-clamp-2 px-1 text-center text-xs font-semibold text-white sm:text-sm md:text-base xl:text-sm">{label}</span>
+      <span className="line-clamp-2 px-1 text-center text-xs font-semibold text-nd-ink sm:text-sm md:text-base xl:text-sm">{label}</span>
     </button>
   );
 }
@@ -215,7 +216,7 @@ function CategorySection({ value, onChange }) {
       </div>
       <div role="tablist" aria-label="Categories" className="no-scrollbar flex snap-x gap-2 overflow-x-auto overscroll-x-contain scroll-smooth px-0.5 py-2 md:gap-3 lg:gap-4">
         <div className="flex-shrink-0 snap-start">
-          <CategoryTile value="all" label="Everything" active={!value} onClick={() => onChange("")} />
+          <CategoryTile value="all" label="All" active={!value} onClick={() => onChange("")} />
         </div>
         {NIGHT_CATEGORIES.map((c) => (
           <div key={c.key} className="flex-shrink-0 snap-start">
@@ -231,12 +232,12 @@ function GridSkeleton({ count = 10 }) {
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
       {Array.from({ length: count }).map((_, i) => (
-        <li key={i} className="rounded-2xl border border-[#232A45] bg-[#12162A] p-2">
-          <div className="browse-shimmer aspect-[6/5] rounded-xl bg-[#1A1F38]" />
-          <div className="mt-3 h-3 w-1/3 rounded bg-[#1A1F38]" />
-          <div className="mt-2 h-4 w-3/4 rounded bg-[#1A1F38]" />
-          <div className="mt-2 h-5 w-1/2 rounded bg-[#1A1F38]" />
-          <div className="mt-4 h-6 rounded border-t border-[#232A45]" />
+        <li key={i} className="rounded-2xl border border-nd-line bg-nd-surface p-2">
+          <div className="browse-shimmer aspect-[6/5] rounded-xl bg-nd-raised" />
+          <div className="mt-3 h-3 w-1/3 rounded bg-nd-raised" />
+          <div className="mt-2 h-4 w-3/4 rounded bg-nd-raised" />
+          <div className="mt-2 h-5 w-1/2 rounded bg-nd-raised" />
+          <div className="mt-4 h-6 rounded border-t border-nd-line" />
         </li>
       ))}
     </ul>
@@ -271,7 +272,7 @@ function Browse() {
             <h2 id="night-live" className={H2}>
               {cat ? NIGHT_CATEGORIES.find((c) => c.key === cat)?.label : "Live in your block"}
             </h2>
-            <p className={H2_SUB}>Posts end on their own, so what you see is up for grabs right now.</p>
+            <p className={H2_SUB}>Every post stays up for {POST_NIGHTS} nights, then ends on its own.</p>
           </div>
           <div className="flex min-w-0 max-w-full items-center gap-2">
             <div role="tablist" aria-label="Kind of post" className="no-scrollbar flex min-w-0 gap-2 overflow-x-auto">
@@ -288,34 +289,34 @@ function Browse() {
                 </button>
               ))}
             </div>
-            <button type="button" onClick={reload} aria-label="Refresh" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-zinc-400 transition-colors hover:bg-[#1A1F38] hover:text-white">
+            <button type="button" onClick={reload} aria-label="Refresh" title="Refresh" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-nd-line2 bg-nd-field text-nd-muted transition-colors hover:border-[var(--accent-ring)] hover:text-nd-ink">
               <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {q.trim() && (
-          <div className="flex flex-wrap items-center gap-2 text-[13px] text-zinc-400">
+          <div className="flex flex-wrap items-center gap-2 text-[13px] text-nd-muted">
             Results for
-            <button type="button" onClick={() => setFilter({ q: "" })} className="inline-flex items-center gap-1 rounded-full bg-[#1A1F38] px-3 py-1 font-semibold text-white ring-1 ring-inset ring-[#2A3256] hover:bg-[#20264A]">
+            <button type="button" onClick={() => setFilter({ q: "" })} className="inline-flex items-center gap-1 rounded-lg border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-1 font-semibold text-[var(--accent-text)]">
               &ldquo;{q}&rdquo; <X className="h-3.5 w-3.5" aria-label="Clear search" />
             </button>
           </div>
         )}
 
         {error ? (
-          <p className="rounded-2xl bg-red-500/10 p-4 text-[13px] text-red-200 ring-1 ring-inset ring-red-500/20">{error.message}</p>
+          <p className="rounded-2xl bg-red-500/10 p-4 text-[13px] text-red-700 ring-1 ring-inset ring-red-500/20 dark:text-red-200">{error.message}</p>
         ) : loading && posts.length === 0 ? (
           <GridSkeleton />
         ) : posts.length === 0 ? (
           <div className={cn(NIGHT_PANEL, "flex flex-col items-center gap-2 px-6 py-12 text-center")}>
             {filtered ? <SearchX className="h-8 w-8 text-[var(--accent-text)]" aria-hidden="true" /> : <NightMartIcon color className="h-12 w-12" />}
-            <p className="mt-1 font-figtree text-[16px] font-semibold text-white">{filtered ? "Nothing like that in your block right now" : "Quiet in your block right now"}</p>
-            <p className="max-w-sm text-[13.5px] text-zinc-400">
+            <p className="mt-1 font-figtree text-[16px] font-semibold text-nd-ink">{filtered ? "Nothing like that in your block right now" : "Quiet in your block right now"}</p>
+            <p className="max-w-sm text-[13.5px] text-nd-muted">
               {filtered ? "Ask for it: everyone in your block sees it straight away." : "Be the first: post what you need or what you can spare tonight."}
             </p>
             <div className="mt-3 flex flex-wrap justify-center gap-3">
-              <button type="button" onClick={() => openComposer(filtered ? "request" : "offer")} className={BTN_PRIMARY}>
+              <button type="button" onClick={(e) => openComposer(filtered ? "request" : "offer", e)} className={BTN_PRIMARY}>
                 <span>{filtered ? "Ask your block" : "Post to your block"}</span>
                 <FaPlus className="size-3" aria-hidden="true" />
               </button>
@@ -353,14 +354,14 @@ export default function NightMart() {
   return (
     <div className={GUTTER}>
       <div className={cn(PAGE, "flex flex-col gap-5 sm:gap-6 lg:gap-8")}>
-        <Seo title="Night Mart | Unideals" robots="noindex,nofollow" />
+        <Seo title="Night Deals | Unideals" robots="noindex,nofollow" />
         {loading && !status ? (
           <>
-            <div className="browse-shimmer mt-3 h-[300px] rounded-2xl bg-[#12162A] sm:mt-4 lg:h-[380px]" />
+            <div className="browse-shimmer mt-3 h-[300px] rounded-2xl bg-nd-surface sm:mt-4 lg:h-[380px]" />
             <GridSkeleton count={5} />
           </>
         ) : error && !status ? (
-          <div className={cn(NIGHT_PANEL, "mt-4 p-6 text-center text-[14px] text-zinc-300")}>
+          <div className={cn(NIGHT_PANEL, "mt-4 p-6 text-center text-[14px] text-nd-ink3")}>
             {error}{" "}
             <button type="button" onClick={refresh} className="font-semibold text-[var(--accent-text)]">
               Try again
@@ -370,8 +371,8 @@ export default function NightMart() {
           <>
             <section className={cn(NIGHT_PANEL, "mt-4 flex flex-col items-center gap-3 px-6 py-12 text-center")}>
               <NightMartIcon color className="h-16 w-16" />
-              <h1 className="font-figtree text-[22px] font-bold text-white">Night Mart isn&apos;t on for your campus yet</h1>
-              <p className="max-w-md text-[14px] text-zinc-400">
+              <h1 className="font-figtree text-[22px] font-bold text-nd-ink">Night Deals isn&apos;t on for your campus yet</h1>
+              <p className="max-w-md text-[14px] text-nd-muted">
                 It&apos;s a late-night market inside your hostel block for Maggi, kettles and cash swaps. We&apos;ll let you know when it opens on your campus.
               </p>
               <Link to="/" className={cn(BTN_SECONDARY, "mt-2")}>
@@ -390,9 +391,9 @@ export default function NightMart() {
             {ready && !status.isOpen && (
               <section className={cn(NIGHT_PANEL, "flex flex-col items-center gap-2 px-6 py-10 text-center")}>
                 <NightMartIcon color className="h-12 w-12" />
-                <p className="mt-1 font-figtree text-[16px] font-semibold text-white">See you tonight</p>
-                <p className="max-w-sm text-[13.5px] text-zinc-400">
-                  {status.alerts ? "You'll get a notification when Night Mart opens in your block." : "Turn on block alerts in Settings to get a ping when Night Mart opens."}
+                <p className="mt-1 font-figtree text-[16px] font-semibold text-nd-ink">See you tonight</p>
+                <p className="max-w-sm text-[13.5px] text-nd-muted">
+                  {status.alerts ? "You'll get a notification when Night Deals opens in your block." : "Turn on block alerts in Settings to get a ping when Night Deals opens."}
                 </p>
                 <div className="mt-3 flex flex-wrap justify-center gap-3">
                   <Link to="/night/mine" className={BTN_SECONDARY}>
@@ -409,13 +410,13 @@ export default function NightMart() {
 
             {!ready && <HowItWorks />}
 
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 pb-2 text-[12.5px] text-zinc-400">
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 pb-2 text-[12.5px] text-nd-muted">
               {status.hostel && (
-                <Link to="/settings?tab=night-mart" className="inline-flex items-center gap-1 hover:text-white">
+                <Link to="/settings?tab=night-mart" className="inline-flex items-center gap-1 hover:text-nd-ink">
                   <Building2 className="h-3.5 w-3.5" aria-hidden="true" /> {status.hostel.name || status.hostel.code}
                 </Link>
               )}
-              <button type="button" onClick={openRules} className="inline-flex items-center gap-1 hover:text-white">
+              <button type="button" onClick={openRules} className="inline-flex items-center gap-1 hover:text-nd-ink">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Rules
               </button>
               {status.cashSwap?.enabled && (

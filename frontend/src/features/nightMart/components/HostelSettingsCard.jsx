@@ -173,7 +173,7 @@ export default function HostelSettingsCard() {
           <p className="text-[14px] font-semibold text-slate-900 dark:text-white">{h ? h.name || h.code : "No block set"}</p>
           <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-zinc-400">
             {!h
-              ? "Pick the hostel block you live in to use Night Mart."
+              ? "Pick the hostel block you live in to use Night Deals."
               : !h.active
                 ? "Your block was changed by the campus team. Pick again."
                 : h.freeChangeUntil
@@ -240,11 +240,11 @@ export default function HostelSettingsCard() {
               <Bell className="h-3.5 w-3.5" aria-hidden="true" /> Block alerts
             </span>
           }
-          hint="A ping when Night Mart opens and a short digest of new posts. Never after quiet hours, at most a few a night."
+          hint="A ping when Night Deals opens and a short digest of new posts. Never after quiet hours, at most a few a night."
         />
       )}
       <Link to="/night" className="inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-[var(--accent-text)]">
-        <Moon className="h-3.5 w-3.5" aria-hidden="true" /> Open Night Mart
+        <Moon className="h-3.5 w-3.5" aria-hidden="true" /> Open Night Deals
       </Link>
 
       <BlockPicker open={picker} onClose={() => setPicker(false)} current={h?.active ? h : null} onSaved={() => refresh()} />

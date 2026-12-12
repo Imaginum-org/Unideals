@@ -1793,7 +1793,7 @@ const ChatPanel = ({ embedded = false }) => {
                     <ChevronLeft className="h-6 w-6" />
                   </button>
                   {isNightThread ? (
-                    <Link to="/night" className="grid size-9 shrink-0 place-items-center rounded-lg bg-indigo-50 text-[18px] dark:bg-indigo-500/15" title="Night Mart">
+                    <Link to="/night" className="grid size-9 shrink-0 place-items-center rounded-lg bg-indigo-50 text-[18px] dark:bg-indigo-500/15" title="Night Deals">
                       <span aria-hidden="true">🌙</span>
                     </Link>
                   ) : (
@@ -1857,7 +1857,7 @@ const ChatPanel = ({ embedded = false }) => {
                           to={isNightThread ? "/night" : productPath(product?._id ? product : detail?.product_id || "")}
                           className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-slate-700 hover:bg-neutral-100 dark:text-zinc-200 dark:hover:bg-white/5"
                         >
-                          <ExternalLink className="h-4 w-4 text-slate-400" /> {isNightThread ? "Open Night Mart" : "View listing"}
+                          <ExternalLink className="h-4 w-4 text-slate-400" /> {isNightThread ? "Open Night Deals" : "View listing"}
                         </Link>
                         {!isNightThread && (
                         <button

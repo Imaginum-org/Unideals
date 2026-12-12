@@ -13,7 +13,7 @@ import {
   FolderIcon,
 } from "@animateicons/react/lucide";
 import { Settings01Icon } from "@animateicons/react/huge";
-import { ArrowUpRight, CircleHelp, Crown, KeyRound, Moon, PanelLeftClose, PanelLeftOpen, PlayCircle, Sparkles, Trophy } from "lucide-react";
+import { ArrowUpRight, CircleHelp, Crown, KeyRound, PanelLeftClose, PanelLeftOpen, PlayCircle, Sparkles, Trophy } from "lucide-react";
 import BrandLoader from "../../../components/ui/BrandLoader.jsx";
 import { useUser } from "../../../context/useUserContext.jsx";
 import AvatarComponent from "../../../components/common/AvatarComponent.jsx";
@@ -311,7 +311,6 @@ function Profile_left_part() {
         { path: "/notification", label: "Notifications", icon: BellIcon, badge: notifUnread },
         { path: "/myorders", label: "Orders", icon: BoxIcon },
         { path: "/productlisted", label: "My listings", icon: ShoppingBagIcon },
-        { path: "/night", label: "Night Mart", icon: Moon },
         { path: "/rentals", label: "Rentals", icon: KeyRound, soon: true },
         { path: "/wishlist", label: "Wishlist", icon: HeartIcon },
         { path: "/achievements", label: "Achievements", icon: Trophy },

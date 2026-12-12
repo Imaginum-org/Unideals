@@ -18,6 +18,9 @@ import {
   btnPrimary,
 } from "../../user/components/account/AccountKit.jsx";
 import GuideLink from "../../help/components/GuideLink.jsx";
+import NightSectionSwitch, { useNightSection } from "../../nightMart/components/account/NightSectionSwitch.jsx";
+import NightListingsSection from "../../nightMart/components/account/NightListingsSection.jsx";
+import { NIGHT_NAME } from "../../nightMart/copy/nightMart.copy.js";
 // Custom Tabs matching the new screenshot
 const tabs = ["All", "Active", "Unlisted", "Sold"];
 
@@ -38,6 +41,8 @@ function ProductListed() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [boostSummary, setBoostSummary] = useState(null);
+  // Marketplace or Night Deals (?section=night).
+  const { section, setSection, available: nightAvailable } = useNightSection();
 
   useEffect(() => {
     fetchUserProducts();
@@ -166,6 +171,27 @@ function ProductListed() {
   const fmtDate = (d) =>
     d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
 
+  const sectionSwitch = nightAvailable ? <NightSectionSwitch className="mb-5" value={section} onChange={setSection} /> : null;
+
+  if (section === "night") {
+    return (
+      <AccountLayout
+        seoTitle={`My listings · ${NIGHT_NAME} | Unideals`}
+        title="My listings"
+        description={`Your ${NIGHT_NAME} posts from the last 30 days`}
+        actions={
+          <button type="button" onClick={() => navigate("/night")} className={btnPrimary}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Post in {NIGHT_NAME}
+          </button>
+        }
+      >
+        {sectionSwitch}
+        <NightListingsSection />
+      </AccountLayout>
+    );
+  }
+
   return (
     <AccountLayout
       seoTitle="My listings | Unideals"
@@ -178,6 +204,8 @@ function ProductListed() {
         </button>
       }
     >
+      {sectionSwitch}
+
       {/* Stats: real numbers only */}
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Eye} label="Total views" value={totalImpressions.toLocaleString("en-IN")} />

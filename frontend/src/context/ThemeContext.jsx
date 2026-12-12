@@ -71,24 +71,26 @@ export const ThemeProvider = ({ children }) => {
   }, []);
 
   const preferDark = theme === "dark" || (theme === "system" && osDark);
-  // Sections that are always dark (Night Mart 🌙) hold a "force dark" lock
-  // while mounted. The saved preference is untouched, so leaving the
-  // section restores whatever theme the student picked.
+  // Sections with their own theme (Night Deals 🌙: dark by default, light
+  // on request) hold a "force dark" or "force light" lock while mounted.
+  // The saved preference is untouched, so leaving the section restores
+  // whatever theme the student picked.
   const [forcedDark, setForcedDark] = useState(0);
-  const darkMode = preferDark || forcedDark > 0;
+  const [forcedLight, setForcedLight] = useState(0);
+  const darkMode = forcedDark > 0 || (preferDark && forcedLight === 0);
 
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("dark", darkMode);
     TINT_CLASSES.forEach((c) => root.classList.remove(c));
-    if (FEMALE_ONLY_THEMES.includes(theme) && !forcedDark) root.classList.add(`theme-${theme}`);
+    if (FEMALE_ONLY_THEMES.includes(theme) && !forcedDark && !forcedLight) root.classList.add(`theme-${theme}`);
     try {
       localStorage.setItem(STORAGE_KEY, theme);
       if (theme !== "dark" && theme !== "system") localStorage.setItem(LAST_LIGHT_KEY, theme);
     } catch {
       // private mode: in-memory only
     }
-  }, [theme, darkMode, forcedDark]);
+  }, [theme, darkMode, forcedDark, forcedLight]);
 
   // Returns a release function. Adds the class right away (before paint)
   // so the forced-dark section never flashes light.
@@ -100,6 +102,18 @@ export const ThemeProvider = ({ children }) => {
       if (released) return;
       released = true;
       setForcedDark((n) => Math.max(0, n - 1));
+    };
+  }, []);
+
+  // Same, for a section shown light even when the saved theme is dark.
+  const forceLight = useCallback(() => {
+    document.documentElement.classList.remove("dark");
+    setForcedLight((n) => n + 1);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      setForcedLight((n) => Math.max(0, n - 1));
     };
   }, []);
 
@@ -126,8 +140,8 @@ export const ThemeProvider = ({ children }) => {
   );
 
   const value = useMemo(
-    () => ({ theme, setTheme, darkMode, toggleDarkMode, forceDark, forcedDark: forcedDark > 0 }),
-    [theme, setTheme, darkMode, toggleDarkMode, forceDark, forcedDark],
+    () => ({ theme, setTheme, darkMode, toggleDarkMode, forceDark, forceLight, forcedDark: forcedDark > 0 }),
+    [theme, setTheme, darkMode, toggleDarkMode, forceDark, forceLight, forcedDark],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

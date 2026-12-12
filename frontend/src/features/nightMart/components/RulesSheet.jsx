@@ -30,7 +30,7 @@ export default function RulesSheet({ open, onClose, version, onAccepted, readOnl
       busy={saving}
       icon={ShieldCheck}
       iconClass="bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300"
-      title="Night Mart rules"
+      title="Night Deals rules"
       subtitle="Keep it safe and fair for your block."
       footer={
         readOnly ? (

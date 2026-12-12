@@ -6,6 +6,8 @@ import MobileTabBar, { shouldShowTabBar } from "../components/layout/MobileTabBa
 import CampusGate from "../features/campus/components/CampusGate.jsx";
 import GenderGate from "../features/user/components/GenderGate.jsx";
 import FloatingAssistant from "../features/chat/components/FloatingAssistant.jsx";
+import BlockGate from "../features/nightMart/components/BlockGate.jsx";
+import { useStartBlockGate } from "../features/nightMart/hooks/useNightMart.js";
 import { useCampus } from "../context/CampusContext.jsx";
 import { useUser } from "../context/useUserContext.jsx";
 
@@ -13,6 +15,10 @@ const MainLayout = () => {
   const location = useLocation();
   const { loading: userLoading, isLoggedIn, userDetails } = useUser();
   const { needsGate, directoryLoading } = useCampus();
+  const gateReady = !userLoading && !directoryLoading;
+  const hasGender = Boolean(userDetails?.gender);
+  // Third start-up step (after campus and gender): the hostel block, once.
+  const blockGate = useStartBlockGate({ enabled: gateReady && isLoggedIn && !needsGate && hasGender, userId: userDetails?._id });
 
   const hideFooterRoutes = [
     "/chat",
@@ -35,15 +41,18 @@ const MainLayout = () => {
     location.pathname.startsWith(route),
   );
 
-  // Location (campus) gate first, then gender gate. Same blocking
-  // takeover language so everything stays in sync. Guests never gated.
-  const gateReady = !userLoading && !directoryLoading;
+  // Location (campus) gate first, then gender gate, then the hostel block
+  // (skippable). Same blocking takeover language so everything stays in
+  // sync. Guests never gated.
   if (gateReady && needsGate) {
     return <CampusGate />;
   }
   const needsGenderGate = gateReady && isLoggedIn && userDetails && (userDetails.gender === null || userDetails.gender === undefined || userDetails.gender === "");
   if (needsGenderGate) {
     return <GenderGate />;
+  }
+  if (blockGate.show) {
+    return <BlockGate onDone={() => blockGate.finish("picked")} onSkip={blockGate.finish} />;
   }
 
   return (

@@ -57,7 +57,7 @@ export default function NightDealBar({ conversation, meId, onChanged }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-semibold text-slate-900 dark:text-white">{what}</p>
           <p className="truncate text-[11.5px] text-slate-500 dark:text-zinc-400">
-            Night Mart{night.hostel_code ? ` · ${night.hostel_code}` : ""}
+            Night Deals{night.hostel_code ? ` · ${night.hostel_code}` : ""}
             {night.post?.meet_point ? ` · meet at ${meetLabel(night.post.meet_point).toLowerCase()}` : ""}
           </p>
         </div>

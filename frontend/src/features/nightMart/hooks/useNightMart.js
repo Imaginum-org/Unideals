@@ -26,7 +26,7 @@ export const useNightStatus = ({ enabled = true } = {}) => {
         setError(null);
         return s;
       } catch (err) {
-        setError(err?.response?.data?.message || "Couldn't load Night Mart.");
+        setError(err?.response?.data?.message || "Couldn't load Night Deals.");
         return null;
       } finally {
         setLoading(false);
@@ -52,10 +52,12 @@ export const useNightStatus = ({ enabled = true } = {}) => {
     };
   }, [enabled, refresh]);
 
-  // Flip open/closed on time without a reload.
+  // Flip open/closed on time without a reload (for students: an admin's
+  // isOpen is always true, so follow publicOpen).
   useEffect(() => {
     if (!status?.enabled) return undefined;
-    const next = status.isOpen ? status.closesAt : status.opensAt;
+    const open = status.publicOpen ?? status.isOpen;
+    const next = open ? status.closesAt : status.opensAt;
     if (!next) return undefined;
     const ms = new Date(next).getTime() - (Date.now() + skew);
     if (ms <= 0 || ms > 24 * 3600 * 1000) return undefined;
@@ -64,6 +66,50 @@ export const useNightStatus = ({ enabled = true } = {}) => {
   }, [status, skew, refresh]);
 
   return { status, setStatus, loading, error, refresh, skew };
+};
+
+const gateKey = (userId) => `unideals:block-gate:${userId}`;
+const readGate = (key) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return "unavailable"; // storage blocked: don't ask on every page
+  }
+};
+
+/**
+ * The one-time "which block do you live in?" step after campus and gender
+ * (MainLayout). Asked only when the campus has Night Deals on, the student
+ * has no block and hasn't said they're a day scholar. Picking, skipping or
+ * "I don't live in a hostel" are remembered per account on this device.
+ */
+export const useStartBlockGate = ({ enabled, userId }) => {
+  const key = userId ? gateKey(userId) : null;
+  const [, setTick] = useState(0);
+  const active = Boolean(enabled && key && !readGate(key));
+  const { status } = useNightStatus({ enabled: active });
+  const needs = Boolean(status?.enabled && status.blockers?.includes("HOSTEL_REQUIRED") && !status.dayScholar);
+
+  const finish = useCallback(
+    (why = "done") => {
+      if (!key) return;
+      try {
+        localStorage.setItem(key, String(why));
+      } catch {
+        /* private mode: asked again next visit */
+      }
+      setTick((t) => t + 1);
+    },
+    [key],
+  );
+
+  // Already has a block or said day scholar: nothing to ask, ever.
+  const settled = Boolean(status?.enabled && !needs);
+  useEffect(() => {
+    if (active && settled) finish("not-needed");
+  }, [active, settled, finish]);
+
+  return { show: active && needs, finish };
 };
 
 /** Server-clock "now", ticking every `everyMs`. */

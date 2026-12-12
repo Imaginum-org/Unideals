@@ -9,7 +9,7 @@ import NightMartIcon from "./NightMartIcon.jsx";
  * screens. The bag keeps it from reading as the dark-mode toggle beside it.
  */
 export default function NightMartNavButton({ live = false, compact = false, className }) {
-  const label = live ? "Night Mart, open now" : "Night Mart";
+  const label = live ? "Night Deals, open now" : "Night Deals";
 
   if (compact) {
     return (
@@ -35,7 +35,7 @@ export default function NightMartNavButton({ live = false, compact = false, clas
       )}
     >
       <NightMartIcon duo className="size-[22px] shrink-0" />
-      <span className="hidden whitespace-nowrap lg:inline">Night Mart</span>
+      <span className="hidden whitespace-nowrap lg:inline">Night Deals</span>
     </Link>
   );
 }

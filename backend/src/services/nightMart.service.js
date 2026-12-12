@@ -17,7 +17,7 @@ import HostelProof from "../models/HostelProof.model.js";
 import Conversation from "../models/conversation.model.js";
 import Message from "../models/message.model.js";
 import Report from "../models/Report.model.js";
-import { MESSAGE_STATUS, MESSAGE_TYPE, REPORT_STATUS } from "../config/constants.js";
+import { MESSAGE_STATUS, MESSAGE_TYPE, REPORT_STATUS, USER_ROLES } from "../config/constants.js";
 import {
   CASH_DIRECTIONS,
   NIGHT_CATEGORIES,
@@ -27,8 +27,8 @@ import {
   NIGHT_POST_STATUS,
   NIGHT_POST_TYPES,
   NIGHT_REPORT_REASONS,
+  NIGHT_POST_NIGHTS,
   NIGHT_RULES,
-  NIGHT_TTL_CHOICES,
 } from "../config/nightMart.js";
 import {
   blockLabel,
@@ -41,6 +41,7 @@ import {
   maskNightText,
   nightError,
   nightRoom,
+  postEndsAt,
   resolveNightConfig,
   screenNightText,
 } from "../utils/nightMart.js";
@@ -110,6 +111,12 @@ export const nightBlockers = ({ user, hostel, config }, now = new Date()) => {
 
 const campusOn = (ctx) => Boolean(ctx.campus?.is_active && ctx.config.enabled);
 
+/**
+ * Admins can open Night Deals at any hour (to check posts, test, moderate).
+ * Everyone else only sees it inside the night window.
+ */
+export const hasNightAdminAccess = (user) => user?.role === USER_ROLES.ADMIN;
+
 /** Throws the first blocker; returns the night window. */
 export const assertNightUsable = (ctx, { now = new Date(), requireOpen = true } = {}) => {
   if (!campusOn(ctx)) throw nightError("NIGHT_MART_DISABLED");
@@ -120,15 +127,16 @@ export const assertNightUsable = (ctx, { now = new Date(), requireOpen = true } 
   }
   const window = getNightWindow({ config: ctx.campus.night_mart, hostel: ctx.hostel, now });
   if (requireOpen && !window.isOpen) {
+    if (hasNightAdminAccess(ctx.user)) return { ...window, isOpen: true, adminAccess: true };
     throw nightError("NIGHT_MART_CLOSED", {
       opensAt: window.opensAt,
       until: window.override?.until || undefined,
       message:
         window.reason === "force_closed" && window.override?.reason
-          ? `Night Mart is paused: ${window.override.reason}`
+          ? `Night Deals is paused: ${window.override.reason}`
           : window.reason === "block_paused"
-            ? "Night Mart is paused for your block right now."
-            : "Night Mart is closed right now.",
+            ? "Night Deals is paused for your block right now."
+            : "Night Deals is closed right now.",
     });
   }
   return window;
@@ -228,11 +236,6 @@ const hostelSummary = (user, hostel, config, now) => {
   };
 };
 
-const ttlChoicesFor = (config) => {
-  const max = Math.max(30, Number(config.post_ttl_minutes) || 120);
-  return NIGHT_TTL_CHOICES.filter((m) => m <= max);
-};
-
 export const getNightStatus = async (userId, now = new Date()) => {
   const ctx = await loadNightContext(userId);
   const { user, campus, hostel, config } = ctx;
@@ -242,10 +245,13 @@ export const getNightStatus = async (userId, now = new Date()) => {
   const window = getNightWindow({ config: campus.night_mart, hostel, now });
   const blockers = nightBlockers(ctx, now);
   const myCounts = user.hostel?.hostel_id ? await countsFor(user._id, window.nightKey, now) : null;
-  const choices = ttlChoicesFor(config);
+  const adminAccess = !window.isOpen && hasNightAdminAccess(user);
   return {
     enabled: true,
-    isOpen: window.isOpen,
+    // isOpen: can I use it now. publicOpen: is it open for students.
+    isOpen: window.isOpen || adminAccess,
+    publicOpen: window.isOpen,
+    adminAccess,
     reason: window.reason,
     opensAt: window.opensAt,
     closesAt: window.closesAt,
@@ -268,8 +274,9 @@ export const getNightStatus = async (userId, now = new Date()) => {
     dealsDone: user.night_mart?.deals_done || 0,
     limits: config.limits,
     cashSwap: config.cash_swap,
-    ttlChoices: choices,
-    defaultTtl: choices.includes(Number(config.post_ttl_minutes)) ? Number(config.post_ttl_minutes) : choices[choices.length - 1],
+    postNights: NIGHT_POST_NIGHTS,
+    // When a post made right now would come down.
+    postEndsAt: postEndsAt({ config: campus.night_mart, hostel, now }),
     chatGraceHours: config.chat_grace_hours,
     myCounts,
   };
@@ -559,10 +566,10 @@ export const addNightStrike = async (userId, reason, now = new Date()) => {
     notifyUser({
       userId,
       type: "night_mart",
-      title: "You're paused from Night Mart",
-      message: `You got 3 strikes in 30 days, so Night Mart is paused for you until ${until.toDateString()}.`,
+      title: "You're paused from Night Deals",
+      message: `You got 3 strikes in 30 days, so Night Deals is paused for you until ${until.toDateString()}.`,
       actionUrl: "/night",
-      actionLabel: "Open Night Mart",
+      actionLabel: "Open Night Deals",
     }).catch(() => {});
     return { banned: true, until };
   }
@@ -690,6 +697,8 @@ export const createNightPost = async (userId, input = {}, now = new Date()) => {
   if (!NIGHT_POST_TYPES.includes(type)) throw new AppError("Pick what kind of post this is.", 400);
 
   const counts = await countsFor(user._id, window.nightKey, now);
+  // Every post stays up for NIGHT_POST_NIGHTS nights, then ends at closing time.
+  const expiresAt = postEndsAt({ config: ctx.campus.night_mart, hostel, now });
   if (counts.openPosts >= limits.active_posts) {
     throw nightError("NIGHT_LIMIT_REACHED", {
       message: `You can have ${limits.active_posts} open posts at a time. Close one first.`,
@@ -765,9 +774,9 @@ export const createNightPost = async (userId, input = {}, now = new Date()) => {
     let returnBy = null;
     if ((mode === "lend" || mode === "borrow") && input.return_by) {
       returnBy = new Date(input.return_by);
-      const latest = new Date((window.closesAt || now).getTime() + config.chat_grace_hours * 3600 * 1000);
+      const latest = new Date(expiresAt.getTime() + config.chat_grace_hours * 3600 * 1000);
       if (Number.isNaN(returnBy.getTime()) || returnBy <= now || returnBy > latest) {
-        throw new AppError("Pick a return time later tonight.", 400);
+        throw new AppError("Pick a return time before your post ends.", 400);
       }
     }
     Object.assign(doc, {
@@ -787,22 +796,18 @@ export const createNightPost = async (userId, input = {}, now = new Date()) => {
   doc.note = note;
   if (!doc.title_key) doc.title_key = dupKey(doc.title);
 
-  // Same thing again: still open tonight, or posted in the last 30 minutes.
+  // Same thing again: still up (posts last two nights), or posted in the last 30 minutes.
   const dup = await NightPost.exists({
     author_id: user._id,
     title_key: doc.title_key,
     status: { $ne: NIGHT_POST_STATUS.HIDDEN },
     $or: [
-      { night_key: window.nightKey, status: NIGHT_POST_STATUS.OPEN, expires_at: { $gt: now } },
+      { status: NIGHT_POST_STATUS.OPEN, expires_at: { $gt: now } },
       { createdAt: { $gte: new Date(now.getTime() - NIGHT_RULES.DUPLICATE_WINDOW_MS) } },
     ],
   });
   if (dup) throw nightError("DUPLICATE_NIGHT_POST");
 
-  const ttlChoices = ttlChoicesFor(config);
-  const ttl = ttlChoices.includes(Number(input.ttl_minutes)) ? Number(input.ttl_minutes) : ttlChoices[ttlChoices.length - 1];
-  let expiresAt = new Date(now.getTime() + ttl * 60 * 1000);
-  if (window.closesAt && expiresAt > window.closesAt) expiresAt = new Date(window.closesAt);
   const showFloor = typeof input.show_floor === "boolean" ? input.show_floor : Boolean(user.hostel?.show_floor);
 
   const post = await NightPost.create({
@@ -892,12 +897,18 @@ export const getNightPost = async (userId, postId, now = new Date()) => {
 
 const NIGHT_KEY_RX = /^\d{4}-\d{2}-\d{2}$/;
 
-/** My posts: tonight's (or `night`'s), with the chats on each. Works while closed. */
-export const listMyNightPosts = async (userId, { night } = {}, now = new Date()) => {
+/**
+ * My posts with the chats on each: the ones still up and the last few
+ * days (or one `night`, or `scope: "all"` = everything still kept, for
+ * My listings). Works while closed.
+ */
+export const listMyNightPosts = async (userId, { night, scope } = {}, now = new Date()) => {
   const match = { author_id: new ObjectId(String(userId)) };
   if (night && NIGHT_KEY_RX.test(String(night))) match.night_key = String(night);
-  else match.createdAt = { $gte: new Date(now.getTime() - 36 * 60 * 60 * 1000) };
-  const posts = await NightPost.find(match).sort({ createdAt: -1 }).limit(40).lean();
+  else if (scope === "all") match.createdAt = { $gte: new Date(now.getTime() - NIGHT_RULES.POST_PURGE_MS) };
+  // Still up (posts last two nights), or from the last three days.
+  else match.$or = [{ expires_at: { $gt: now } }, { createdAt: { $gte: new Date(now.getTime() - 72 * 60 * 60 * 1000) } }];
+  const posts = await NightPost.find(match).sort({ createdAt: -1 }).limit(scope === "all" ? 100 : 40).lean();
   const threads = posts.length
     ? await Conversation.find({ kind: "night", product_id: { $in: posts.map((p) => p._id) } })
         .select("product_id buyer_id seller_id night.status last_activity_at")
@@ -925,6 +936,62 @@ export const listMyNightPosts = async (userId, { night } = {}, now = new Date())
       threads: byPost.get(String(p._id)) || [],
     })),
   };
+};
+
+/**
+ * Every night chat I'm in (on my posts and the ones I replied to), newest
+ * first, for Orders → Night Deals. "buying" = I receive the item or the
+ * cash notes; "selling" = I hand them over. Works while closed.
+ */
+export const listMyNightDeals = async (userId, { role } = {}) => {
+  const uid = new ObjectId(String(userId));
+  const match = { kind: "night" };
+  if (role === "buying") match.buyer_id = uid;
+  else if (role === "selling") match.seller_id = uid;
+  else match.$or = [{ buyer_id: uid }, { seller_id: uid }];
+  const threads = await Conversation.find(match)
+    .select("product_id buyer_id seller_id night last_activity_at createdAt")
+    .populate("buyer_id", "name avatar")
+    .populate("seller_id", "name avatar")
+    .sort({ last_activity_at: -1 })
+    .limit(80)
+    .lean();
+  const posts = threads.length
+    ? await NightPost.find({ _id: { $in: threads.map((t) => t.product_id) } })
+        .select("type mode category image title status expires_at")
+        .lean()
+    : [];
+  const postById = new Map(posts.map((p) => [String(p._id), p]));
+  const deals = threads.map((t) => {
+    const buying = String(t.buyer_id?._id || t.buyer_id) === String(userId);
+    const other = buying ? t.seller_id : t.buyer_id;
+    const post = postById.get(String(t.product_id)) || null;
+    const n = t.night || {};
+    return {
+      conversationId: String(t._id),
+      postId: String(t.product_id),
+      role: buying ? "buying" : "selling",
+      onMyPost: String(n.started_by) !== String(userId),
+      type: n.post_type || post?.type || "offer",
+      mode: post?.mode || null,
+      category: post?.category || null,
+      image: n.post_type === "cash_swap" ? null : post?.image?.url || null,
+      title: n.title || post?.title || "Night deal",
+      price: n.price || 0,
+      quantity: n.quantity || 1,
+      cashAmount: n.cash_amount ?? null,
+      cashDirection: n.cash_direction || null,
+      status: n.status || "open",
+      nightKey: n.night_key || null,
+      startedAt: n.started_at || t.createdAt,
+      lastActivityAt: t.last_activity_at || t.createdAt,
+      readOnlyAfter: n.read_only_after || null,
+      otherParty: other ? { _id: String(other._id), name: firstName(other.name), avatar: other.avatar?.url || null } : null,
+    };
+  });
+  const counts = { All: deals.length, Active: 0, Completed: 0, Cancelled: 0 };
+  for (const d of deals) counts[d.status === "done" ? "Completed" : d.status === "cancelled" ? "Cancelled" : "Active"] += 1;
+  return { deals, counts };
 };
 
 const loadOwnOpenPost = async (userId, postId, now) => {
@@ -1101,7 +1168,8 @@ export const respondToNightPost = async (userId, postId, now = new Date()) => {
   }
 
   const { sellerId, buyerId } = rolesFor(post, userId);
-  const readOnlyAfter = new Date((window.closesAt || post.expires_at).getTime() + ctx.config.chat_grace_hours * 3600 * 1000);
+  // The chat stays open while the post is up (two nights), plus the grace hours.
+  const readOnlyAfter = new Date(new Date(post.expires_at).getTime() + ctx.config.chat_grace_hours * 3600 * 1000);
   let conversation;
   try {
     conversation = await Conversation.create({
@@ -1145,7 +1213,7 @@ export const respondToNightPost = async (userId, postId, now = new Date()) => {
   await pushNightSystemMessage(
     conversation,
     userId,
-    `🌙 Night Mart · ${blockLabel(ctx.hostel)} · "${post.title}". Meet at ${meet.toLowerCase()}. Never pay before you meet.`,
+    `🌙 Night Deals · ${blockLabel(ctx.hostel)} · "${post.title}". Meet at ${meet.toLowerCase()}. Never pay before you meet.`,
   );
   if (post.type === "cash_swap") await pushNightSystemMessage(conversation, userId, CASH_SAFETY_TEXT);
 
@@ -1154,7 +1222,7 @@ export const respondToNightPost = async (userId, postId, now = new Date()) => {
     senderId: userId,
     receiverId: post.author_id,
     senderName: firstName(ctx.user.name),
-    textSnippet: `Replied to your Night Mart post "${post.title}"`,
+    textSnippet: `Replied to your Night Deals post "${post.title}"`,
   }).catch(() => {});
   emitToRoom(nightRoom(post.feed_key), "night:post:update", {
     _id: String(post._id),
@@ -1284,7 +1352,7 @@ export const reportNightNoShow = async (userId, conversationId, now = new Date()
       target_id: otherId,
       target_model: "User",
       reason: "night_scam",
-      description: `Night Mart no-show on "${updated.night?.title || "a post"}".`,
+      description: `Night Deals no-show on "${updated.night?.title || "a post"}".`,
       conversation_id: updated._id,
       priority: "normal",
     });
@@ -1362,10 +1430,10 @@ export const reportNightPost = async (userId, postId, { reason, description } = 
       notifyUser({
         userId: post.author_id,
         type: "night_mart",
-        title: "Your Night Mart post was hidden",
+        title: "Your Night Deals post was hidden",
         message: `"${post.title}" was hidden after several reports. Our team will review it.`,
         actionUrl: "/night",
-        actionLabel: "Open Night Mart",
+        actionLabel: "Open Night Deals",
       }).catch(() => {});
     }
   }

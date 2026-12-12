@@ -8,30 +8,30 @@
  * question is answered in the campus timezone through Intl.
  */
 import { maskPersonalInfo } from "./maskPersonalInfo.js";
-import { NIGHT_BLOCKLIST, NIGHT_DEFAULTS, NIGHT_MEDICINE_TERMS } from "../config/nightMart.js";
+import { NIGHT_BLOCKLIST, NIGHT_DEFAULTS, NIGHT_MEDICINE_TERMS, NIGHT_POST_NIGHTS } from "../config/nightMart.js";
 
 // ─── Errors ────────────────────────────────────────────────────────────────
 
 export const NIGHT_ERRORS = Object.freeze({
   NIGHT_MART_DISABLED: { statusCode: 404, message: "Not found" },
-  NIGHT_MART_CLOSED: { statusCode: 403, message: "Night Mart is closed right now." },
-  HOSTEL_REQUIRED: { statusCode: 409, message: "Pick your hostel block to use Night Mart." },
+  NIGHT_MART_CLOSED: { statusCode: 403, message: "Night Deals is closed right now." },
+  HOSTEL_REQUIRED: { statusCode: 409, message: "Pick your hostel block to use Night Deals." },
   HOSTEL_INACTIVE: { statusCode: 409, message: "Your block was updated. Please pick your block again." },
   HOSTEL_GENDER_MISMATCH: { statusCode: 403, message: "You can't select this block." },
   GENDER_REQUIRED: { statusCode: 409, message: "Set your gender in Settings first." },
   HOSTEL_LOCKED: { statusCode: 429, message: "Your block is locked. Request a change with your hostel ID." },
   HOSTEL_REQUEST_PENDING: { statusCode: 409, message: "You already have a block-change request pending." },
   HOSTEL_NOT_FOUND: { statusCode: 404, message: "Hostel block not found." },
-  RULES_NOT_ACCEPTED: { statusCode: 409, message: "Please accept the Night Mart rules." },
+  RULES_NOT_ACCEPTED: { statusCode: 409, message: "Please accept the Night Deals rules." },
   COLLEGE_VERIFICATION_REQUIRED: { statusCode: 403, message: "Cash swaps need the college-verified tick. Verify your college email in Settings." },
-  NIGHT_BANNED: { statusCode: 403, message: "You're paused from Night Mart for now." },
+  NIGHT_BANNED: { statusCode: 403, message: "You're paused from Night Deals for now." },
   NIGHT_LIMIT_REACHED: { statusCode: 429, message: "You've hit tonight's limit." },
   DUPLICATE_NIGHT_POST: { statusCode: 409, message: "You just posted this." },
-  PROHIBITED_ITEM: { statusCode: 422, message: "This item isn't allowed on Night Mart (hostel rules)." },
-  MEDICINE_NOT_ALLOWED: { statusCode: 422, message: "Medicines can't be posted on Night Mart. Feeling unwell? Contact your block warden or the campus health centre." },
+  PROHIBITED_ITEM: { statusCode: 422, message: "This item isn't allowed on Night Deals (hostel rules)." },
+  MEDICINE_NOT_ALLOWED: { statusCode: 422, message: "Medicines can't be posted on Night Deals. Feeling unwell? Contact your block warden or the campus health centre." },
   INAPPROPRIATE_TEXT: { statusCode: 422, message: "Please keep your post clean." },
   PRICE_OUT_OF_RANGE: { statusCode: 422, message: "That price isn't allowed here." },
-  PRICE_TOO_HIGH: { statusCode: 422, message: "That's too far above MRP for Night Mart." },
+  PRICE_TOO_HIGH: { statusCode: 422, message: "That's too far above MRP for Night Deals." },
   CASH_SWAP_DISABLED: { statusCode: 403, message: "Cash swaps are turned off on your campus." },
   CASH_SWAP_LIMIT: { statusCode: 422, message: "That cash swap amount isn't allowed." },
   CASH_SWAP_FEE_NOT_ALLOWED: { statusCode: 422, message: "Cash swaps must be exact. No fee." },
@@ -40,7 +40,7 @@ export const NIGHT_ERRORS = Object.freeze({
   NIGHT_POST_CLOSED: { statusCode: 410, message: "This post has ended." },
   SELF_RESPONSE: { statusCode: 400, message: "That's your own post." },
   NIGHT_CHAT_CLOSED: { statusCode: 403, message: "This night chat has closed. You can still report it." },
-  NOT_A_PRODUCT_CHAT: { statusCode: 400, message: "Not available in a Night Mart chat." },
+  NOT_A_PRODUCT_CHAT: { statusCode: 400, message: "Not available in a Night Deals chat." },
   NIGHT_THREAD_CLOSED: { statusCode: 409, message: "This night deal is already finished." },
   ALREADY_REPORTED: { statusCode: 409, message: "You already reported this." },
 });
@@ -171,6 +171,12 @@ const nightKeyFallback = (now, timeZone) => {
   return ymdKey([p.year, p.month, p.day]);
 };
 
+/** Opening and closing minutes: the block's own timing, else the campus's. */
+const windowMinutes = (cfg, hostel) => ({
+  openM: parseHM(hostel?.night_mart?.opens_at) ?? parseHM(cfg.opens_at) ?? parseHM(NIGHT_DEFAULTS.opens_at),
+  closeM: parseHM(hostel?.night_mart?.closes_at) ?? parseHM(cfg.closes_at) ?? parseHM(NIGHT_DEFAULTS.closes_at),
+});
+
 /**
  * NIGHT_MART_ALWAYS_OPEN=true removes the time window (testing / pilots):
  * every enabled campus is open all day. Campus off, a paused block and an
@@ -195,8 +201,7 @@ export const getNightWindow = ({ config, hostel = null, now = new Date() }) => {
   const base = { enabled: Boolean(cfg.enabled), timezone: timeZone, serverNow: now };
   if (!cfg.enabled) return { ...base, isOpen: false, reason: "disabled", opensAt: null, closesAt: null, nightKey: null };
 
-  const openM = parseHM(hostel?.night_mart?.opens_at) ?? parseHM(cfg.opens_at) ?? parseHM(NIGHT_DEFAULTS.opens_at);
-  const closeM = parseHM(hostel?.night_mart?.closes_at) ?? parseHM(cfg.closes_at) ?? parseHM(NIGHT_DEFAULTS.closes_at);
+  const { openM, closeM } = windowMinutes(cfg, hostel);
   const sched = scheduledWindow(now, openM, closeM, timeZone);
 
   if (hostel && hostel.night_mart?.enabled === false) {
@@ -259,6 +264,22 @@ export const getNightWindow = ({ config, hostel = null, now = new Date() }) => {
     nightKey: sched.nightKey,
     override: null,
   };
+};
+
+/**
+ * When a post made at `now` comes down: closing time of its last night.
+ * The night that's open now (or, during the day, the coming one) is the
+ * first; the post stays up through `nights` of them. Always the schedule
+ * (campus or block timing), never an override, so a post made in a
+ * force-open afternoon still runs through the next real nights.
+ */
+export const postEndsAt = ({ config, hostel = null, now = new Date(), nights = NIGHT_POST_NIGHTS }) => {
+  const cfg = resolveNightConfig(config);
+  const timeZone = cfg.timezone || NIGHT_DEFAULTS.timezone;
+  const { openM, closeM } = windowMinutes(cfg, hostel);
+  const first = scheduledWindow(now, openM, closeM, timeZone);
+  const p = zonedParts(first.closesAt, timeZone);
+  return zonedToUtc(addDays([p.year, p.month, p.day], Math.max(1, nights) - 1), closeM, timeZone);
 };
 
 /** True from quiet_from until the window closes (no block alerts then). */

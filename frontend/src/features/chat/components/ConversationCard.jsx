@@ -82,7 +82,7 @@ const ConversationCard = ({ conv, selected, onClick }) => {
         <span className="flex items-baseline justify-between gap-2">
           <span className={`truncate text-[14px] leading-5 lg:text-[13.5px] ${hasUnread ? "font-semibold" : "font-medium"} text-slate-900 dark:text-white`}>
             {isGirls ? "🌸 " : ""}
-            {isNight ? <span className="sr-only">Night Mart: </span> : null}
+            {isNight ? <span className="sr-only">Night Deals: </span> : null}
             {title}
           </span>
           <span

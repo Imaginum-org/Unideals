@@ -59,7 +59,7 @@ const rejectsMsg = async (fn, pattern) => {
   await assert.rejects(fn, (err) => pattern.test(err.message));
 };
 
-// 21:00 IST = 15:30 UTC; 06:00 IST = 00:30 UTC.
+// 21:00 IST = 15:30 UTC; 09:00 IST = 03:30 UTC.
 const NIGHT = new Date("2026-12-04T16:30:00Z"); // 22:00 IST, Fri 4 Dec
 const AFTERNOON = new Date("2026-12-04T10:00:00Z"); // 15:30 IST
 const LATE = new Date("2026-12-04T20:30:00Z"); // 02:00 IST, Sat 5 Dec
@@ -96,12 +96,12 @@ const offer = (extra = {}) => ({ type: "offer", mode: "sell", title: "Maggi masa
 
 // ─── Window ────────────────────────────────────────────────────────────────
 console.log("\nNight window (campus timezone, not the server's)");
-await test("open at 22:00 IST, closes 06:00 IST next morning", () => {
+await test("open at 22:00 IST, closes 09:00 IST next morning", () => {
   const w = utils.getNightWindow({ config: campus.night_mart, now: NIGHT });
   assert.equal(w.isOpen, true);
   assert.equal(w.reason, "scheduled");
   assert.equal(w.nightKey, "2026-12-04");
-  assert.equal(w.closesAt.toISOString(), "2026-12-05T00:30:00.000Z");
+  assert.equal(w.closesAt.toISOString(), "2026-12-05T03:30:00.000Z");
   assert.equal(w.opensAt.toISOString(), "2026-12-04T15:30:00.000Z");
 });
 await test("02:00 IST still belongs to the night that opened the evening before", () => {
@@ -125,6 +125,17 @@ await test("staff pause, a paused block and a disabled campus are all closed", (
   assert.equal(forced.reason, "force_closed");
   assert.equal(utils.getNightWindow({ config: campus.night_mart, hostel: { night_mart: { enabled: false } }, now: NIGHT }).reason, "block_paused");
   assert.equal(utils.getNightWindow({ config: { enabled: false }, now: NIGHT }).isOpen, false);
+});
+await test("8:59 AM IST is still open, 9:00 AM IST is closed", () => {
+  assert.equal(utils.getNightWindow({ config: campus.night_mart, now: new Date("2026-12-05T03:29:00Z") }).isOpen, true);
+  assert.equal(utils.getNightWindow({ config: campus.night_mart, now: new Date("2026-12-05T03:30:00Z") }).isOpen, false);
+});
+await test("a post stays up for two nights, until 9 AM after the second", () => {
+  const ends = (now) => utils.postEndsAt({ config: campus.night_mart, now }).toISOString();
+  assert.equal(ends(NIGHT), "2026-12-06T03:30:00.000Z"); // Fri 22:00 → Sun 09:00
+  assert.equal(ends(new Date("2026-12-05T03:00:00Z")), "2026-12-06T03:30:00.000Z"); // Sat 08:30, still Friday's night
+  assert.equal(ends(AFTERNOON), "2026-12-06T03:30:00.000Z"); // Fri 15:30: tonight + tomorrow night
+  assert.equal(ends(new Date("2026-12-05T03:35:00Z")), "2026-12-07T03:30:00.000Z"); // Sat 09:05: Sat + Sun nights
 });
 await test("a block can have its own hours", () => {
   const w = utils.getNightWindow({ config: campus.night_mart, hostel: { night_mart: { opens_at: "23:00" } }, now: NIGHT });
@@ -272,10 +283,39 @@ await test("an offer goes to my block's feed only, without my block, last name o
   const other = await night.listNightFeed(otherBlock._id, {}, mins(NIGHT, 1));
   assert.ok(!other.posts.some((p) => p._id === post._id));
 });
-await test("a post never outlives the night (TTL is cut at close)", async () => {
+await test("a post lasts two nights (an old ttl_minutes is ignored)", async () => {
   const u = await resident(mhA);
   const { post } = await night.createNightPost(u._id, offer({ title: "Chips", ttl_minutes: 120 }), mins(LATE, 200)); // 05:20 IST
-  assert.equal(new Date(post.expires_at).toISOString(), "2026-12-05T00:30:00.000Z");
+  assert.equal(new Date(post.expires_at).toISOString(), "2026-12-06T03:30:00.000Z");
+  const s = await night.getNightStatus(u._id, NIGHT);
+  assert.equal(s.postNights, 2);
+  assert.equal(new Date(s.postEndsAt).toISOString(), "2026-12-06T03:30:00.000Z");
+});
+await test("last night's post is still in the feed the next night, then ends at 9 AM", async () => {
+  const u = await resident(mhE);
+  const { post } = await night.createNightPost(u._id, offer({ title: "Two-night noodles" }), NIGHT);
+  const viewer = await resident(mhE);
+  const nextNight = mins(NIGHT, 24 * 60); // 22:00 IST, Sat 5 Dec
+  assert.ok((await night.listNightFeed(viewer._id, {}, nextNight)).posts.some((p) => p._id === post._id));
+  const thirdNight = mins(NIGHT, 48 * 60); // 22:00 IST, Sun 6 Dec: it ended at 09:00
+  assert.ok(!(await night.listNightFeed(viewer._id, {}, thirdNight)).posts.some((p) => p._id === post._id));
+});
+await test("admins can use Night Deals at any hour; students stay locked out", async () => {
+  const admin = await resident(mhA, { role: "admin" });
+  const s = await night.getNightStatus(admin._id, AFTERNOON);
+  assert.equal(s.isOpen, true);
+  assert.equal(s.publicOpen, false);
+  assert.equal(s.adminAccess, true);
+  const { post } = await night.createNightPost(admin._id, offer({ title: "Admin test chai" }), AFTERNOON);
+  assert.equal(new Date(post.expires_at).toISOString(), "2026-12-06T03:30:00.000Z");
+  assert.ok((await night.listNightFeed(admin._id, {}, AFTERNOON)).posts.some((p) => p._id === post._id));
+  const student = await resident(mhA);
+  const st = await night.getNightStatus(student._id, AFTERNOON);
+  assert.equal(st.isOpen, false);
+  assert.equal(st.adminAccess, false);
+  await rejectsCode(() => night.listNightFeed(student._id, {}, AFTERNOON), "NIGHT_MART_CLOSED");
+  assert.ok((await night.listNightFeed(student._id, {}, NIGHT)).posts.some((p) => p._id === post._id));
+  await night.closeNightPost(admin._id, post._id, AFTERNOON);
 });
 await test("banned items and medicines are refused; 3 tries in a night is a strike", async () => {
   const u = await resident(mhA);
@@ -390,9 +430,19 @@ await test("the last unit ends the post and tells the other chats", async () => 
 });
 await test("chats go read-only after close + grace", async () => {
   const c = await Conversation.findById(thread._id).lean();
-  assert.equal(new Date(c.night.read_only_after).toISOString(), "2026-12-05T12:30:00.000Z"); // 06:00 IST + 12h
+  assert.equal(new Date(c.night.read_only_after).toISOString(), "2026-12-06T15:30:00.000Z"); // post ends Sun 09:00 IST + 12h
   await Conversation.updateOne({ _id: thread._id }, { $set: { "night.read_only_after": new Date(Date.now() - 1000) } });
   await rejectsCode(() => msgSvc.sendTextMessage({ conversationId: String(thread._id), senderId: buyer._id, text: "hi" }), "NIGHT_CHAT_CLOSED");
+});
+await test("my night deals: both sides of each chat, for Orders", async () => {
+  const sold = await night.listMyNightDeals(seller._id);
+  const mine = sold.deals.find((d) => d.postId === maggi._id && d.conversationId === String(thread._id));
+  assert.equal(mine.role, "selling");
+  assert.equal(mine.onMyPost, true);
+  assert.equal(sold.counts.All, sold.deals.length);
+  const bought = await night.listMyNightDeals(buyer._id, { role: "buying" });
+  assert.ok(bought.deals.some((d) => d.conversationId === String(thread._id) && d.role === "buying" && !d.onMyPost));
+  assert.equal((await night.listMyNightDeals(buyer._id, { role: "selling" })).deals.some((d) => d.conversationId === String(thread._id)), false);
 });
 await test("a cash reply counts towards the responder's nightly cap and posts the safety note", async () => {
   const a = await resident(mhE, verified());
@@ -527,7 +577,7 @@ await test("settings: window must be 1–12 h; switching on needs an active bloc
   const r = await staff.updateNightMartSettings(String(campus._id), { closes_at: "05:00", cash_swap: { max_amount: 1000 } });
   assert.equal(r.settings.closes_at, "05:00");
   assert.equal(r.settings.cash_swap.max_amount, 1000);
-  await staff.updateNightMartSettings(String(campus._id), { closes_at: "06:00", cash_swap: { max_amount: 2000 } });
+  await staff.updateNightMartSettings(String(campus._id), { closes_at: "09:00", cash_swap: { max_amount: 2000 } });
 });
 await test("force-close pauses posting right away", async () => {
   const u = await resident(mhA);
@@ -560,10 +610,10 @@ await test("NIGHT_MART_ALWAYS_OPEN opens it all day; campus off and force-closed
       now: AFTERNOON,
     });
     assert.equal(forced.reason, "force_closed");
-    // A daytime post isn't cut at 6 AM: it keeps its own TTL.
+    // A daytime post still runs through the next two real nights.
     const u = await resident(mhE);
     const { post } = await night.createNightPost(u._id, offer({ title: "Afternoon chai", ttl_minutes: 60 }), AFTERNOON);
-    assert.equal(new Date(post.expires_at).getTime(), mins(AFTERNOON, 60).getTime());
+    assert.equal(new Date(post.expires_at).toISOString(), "2026-12-06T03:30:00.000Z");
   } finally {
     delete process.env.NIGHT_MART_ALWAYS_OPEN;
   }
@@ -625,7 +675,7 @@ await test("post page: my block only; another block gets 'not found', ended post
   await rejectsCode(() => night.getNightPost(outsider._id, post._id, mins(NIGHT, 1)), "NIGHT_POST_NOT_FOUND");
   await rejectsCode(() => night.getNightPost(buyer._id, "0123456789abcdef01234567", mins(NIGHT, 1)), "NIGHT_POST_NOT_FOUND");
   await night.respondToNightPost(buyer._id, post._id, mins(NIGHT, 2));
-  const late = mins(NIGHT, 3 * 60); // past its 2 h life
+  const late = mins(new Date(post.expires_at), 60); // after its second night
   const stillMine = await night.getNightPost(buyer._id, post._id, late);
   assert.equal(stillMine.post.live, false);
   assert.ok(stillMine.post.myThreadId);
@@ -637,7 +687,9 @@ console.log("\nJobs");
 await test("expiry ends posts past their time", async () => {
   const u = await resident(mhE);
   const { post } = await night.createNightPost(u._id, offer({ title: "Hide and seek" }), NIGHT);
-  const res = await jobs.expireNightPosts(mins(NIGHT, 6 * 60));
+  assert.equal((await jobs.expireNightPosts(mins(NIGHT, 6 * 60))).expired >= 0, true);
+  assert.equal((await NightPost.findById(post._id).lean()).status, "open"); // still up the next night
+  const res = await jobs.expireNightPosts(mins(new Date(post.expires_at), 1));
   assert.ok(res.expired >= 1);
   assert.equal((await NightPost.findById(post._id).lean()).status, "expired");
 });

@@ -10,7 +10,6 @@ import {
   KeyRound,
   LifeBuoy,
   LogOut,
-  Moon,
   Package,
   Settings,
   ShoppingBag,
@@ -34,7 +33,6 @@ const GROUPS = [
     items: [
       { to: "/myorders", label: "Orders", icon: Package },
       { to: "/productlisted", label: "My listings", icon: ShoppingBag },
-      { to: "/night", label: "Night Mart", icon: Moon },
       { to: "/rentals", label: "Rentals", icon: KeyRound, soon: true },
       { to: "/wishlist", label: "Wishlist", icon: Heart },
       { to: "/notification", label: "Notifications", icon: Bell, badgeKey: "notif" },

@@ -68,7 +68,7 @@ const campusSchema = new Schema(
       enabled: { type: Boolean, default: false },
       timezone: { type: String, default: "Asia/Kolkata" },
       opens_at: { type: String, default: "21:00", match: [HM, "Use HH:mm (24h)"] },
-      closes_at: { type: String, default: "06:00", match: [HM, "Use HH:mm (24h)"] },
+      closes_at: { type: String, default: "09:00", match: [HM, "Use HH:mm (24h)"] },
       post_ttl_minutes: { type: Number, default: 120, min: 15, max: 360 },
       chat_grace_hours: { type: Number, default: 12, min: 0, max: 48 },
       quiet_from: { type: String, default: "01:00", match: [HM, "Use HH:mm (24h)"] },

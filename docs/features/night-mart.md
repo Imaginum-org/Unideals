@@ -1,7 +1,8 @@
 # Night Mart 🌙: Feature Spec (Unideals)
 
-> **File:** `docs/features/night-mart.md` | **Version:** 1.3 | **Status:** Built (MVP Phase 1). Off on every campus until an admin turns it on. See **As built** below for where the build differs from the original draft.
-> **Date:** 2026-12-04
+> **Name:** students see it as **Night Deals** (v1.4). "Night Mart" stays the code and admin name (`/night`, `nightMart` files, the admin portal).
+> **File:** `docs/features/night-mart.md` | **Version:** 1.5 | **Status:** Built (MVP Phase 1). Off on every campus until an admin turns it on. See **As built** below for where the build differs from the original draft.
+> **Date:** 2026-12-04 (v1.5: 2026-12-07)
 > **Stack:** Frontend React 18 + Vite 6 (`frontend/`) | Backend Express 5 + Mongoose 9 (`backend/`) | Admin portal (`../Unideals-Admin`)
 > **Scope:** MVP Phase 1. Phase 2 and later are listed in §19.
 > **Pilot campus:** VIT Vellore (`vit-vellore`). Hostels, timings and rules are **admin-configurable for every campus**. Nothing here is hard-coded to VIT.
@@ -11,6 +12,20 @@
 ## As built (2026-12-04)
 
 The feature was built from this spec. Where the build differs, **this section wins** over the sections below.
+
+### v1.5 changes (2026-12-07): these win over everything else in this file
+
+- **Opening hours are 21:00 → 09:00** (`NIGHT_DEFAULTS.closes_at` and the `Campus.night_mart.closes_at` default are `"09:00"`; 12 h is still within the 1–12 h admin limit). Campuses that saved their own `closes_at` keep it.
+- **Posts stay up for 2 nights** (`NIGHT_POST_NIGHTS = 2` in `config/nightMart.js`). There's no timer to pick any more: the composer's "Keep it up for 30 min / 1 h / 2 h" is gone, `ttl_minutes` in the request is ignored, and `post_ttl_minutes` in the admin settings is unused (kept so old settings still validate). `postEndsAt()` in `utils/nightMart.js` gives the end: closing time of the night it's posted in (or the next night, if posted during the day), plus one more day. It uses the **schedule only** (never an override or `NIGHT_MART_ALWAYS_OPEN`), so a post from 10 PM Mon (or 2 PM Mon) ends 09:00 Wed. A post from last night stays in the feed tonight. The "you just posted this" duplicate check now looks at all open, unexpired posts, not just tonight's. `return_by` must be before the post ends. Chats go read-only `chat_grace_hours` after the **post** ends (`read_only_after = expires_at + grace`). `GET /status` returns `postNights` and `postEndsAt` (in place of `ttlChoices`/`defaultTtl`). Cards show "2 nights", then "Last night", then minutes left; the composer, post page, Your posts, and the browse and locked pages all say "stays up for 2 nights".
+- **Admins can use Night Deals at any time** (`user.role === "admin"`, `hasNightAdminAccess`). Outside the hours `isOpen` is `true` for them, `publicOpen` is the real window and `adminAccess: true`; writes go through `assertNightUsable`. They still only see **their own block**. The header shows an "Admin view" pill and the hero says when it opens for students.
+- **Students get a locked page outside the hours** (`components/NightLocked.jsx`, rendered by `NightLayout` when `status.enabled && !status.isOpen`): moon with a lock, a live countdown (hours/mins/secs on the server clock) to `opensAt`, the hours, "Posts stay up 2 nights", their block, "Back to Unideals", "Your night posts" (→ My listings → Night Deals) and an alerts link. When the countdown ends it refreshes the status and the page opens. Paused blocks get the same page, worded "paused". `useNightStatus` follows `publicOpen` for its open/close timer.
+- **Light mode.** Night Deals opens **dark** by default; the sun/moon switch (`NightThemeSwitch`, header and locked page) toggles light, remembered per device in `localStorage` `unideals:night-theme` (separate from the main site's theme). `NightLayout` holds `forceDark()` or the new `forceLight()` lock from `ThemeContext` (the student's own theme is never changed). Colours are `nd-*` Tailwind tokens backed by CSS variables (`--nd-*` in `styles/index.css`: light values on `:root`, navy values on `.dark`), so every night component follows the `dark` class. The theme flip uses the same circular view-transition as the main toggle.
+- **Square choice buttons.** Filters (All / Has / Needs / Cash ⇄ UPI), modes, meet points and quick amounts use the Sell form's square, blue-outlined choices (`chipCls`, `optionCls`, `choiceCardCls` in `ui/nightUi.js`).
+- **Header (v1.5):** wordmark (back to Unideals) | block pill | search | a **dock** with Your posts, Chats and the light/dark switch | a **"Unideals" pill** (logo + ↗; on hover a day-coloured fill sweeps across it) | Post + avatar. Phones: back, mark, block, light/dark, Chats. The tab bar's last tab shows the Unideals logo.
+- **Chats open the small chat box** (the main navbar's `MsgDropdown`, now exported from `Header.jsx` with `title`, `emptyText` and `viewAllLabel` props) titled "Night chats", loading `GET /api/conversations?kind=night&limit=5`; a row opens that chat, "View all chats" opens `/chat`. `getUserConversations` takes `kind = all | night | product` (`unreadTotal` then counts only those rows, so the night box never publishes it as the global badge).
+- **Colour sweeps.** Leaving Night Deals (wordmark, Unideals pill, phone back, tab bar, locked page) grows a circle of the day page colour from the click point, then lands on `/`. Every Post button grows a brand-blue circle into the composer (`sweepTo` in `hooks/useNightTheme.js`; Web Animations API on a fixed overlay that survives the route change; instant with reduced motion).
+- **My listings and Orders have a Night Deals section** (`?section=night`, a Marketplace | Night Deals switch shown only on campuses with it on; `components/account/`). My listings → Night Deals lists my night posts from the last 30 days (`GET /my-posts?scope=all`) with All/Live/Ended filters, the chats on each and a Close button. Orders → Night Deals lists my night chats for the Buying or Selling side (`GET /my-deals?role=buying|selling`: `deals[]` plus `counts`) with All/Active/Completed/Cancelled and an Open chat button. "Buying" = I receive the item or the cash notes.
+- **Local testing:** `NIGHT_MART_ALWAYS_OPEN=true` keeps it open for everyone, so students never see the locked page. Remove it (or set `false`) and restart to see the student lock.
 
 **Data model**
 - **Night chats reuse `Conversation.product_id`** to hold the `NightPost` `_id`, with `kind: "night"`. The existing unique index `{ buyer_id, seller_id, product_id }` therefore already gives "one chat per post per pair", and two different posts between the same pair get two chats. There is **no `night_post_id` field and no index migration** (§6.6 and §18 step 2 are superseded).
@@ -27,7 +42,8 @@ The feature was built from this spec. Where the build differs, **this section wi
 | `GET /hostels` | Blocks I can pick (eligible types only, resident buckets) |
 | `PUT /hostel` · `POST /hostel/change-request` (multipart `proof`) · `DELETE /hostel/change-request` | Set, request a change, cancel the request |
 | `PATCH /preferences` · `POST /rules/accept` | Alerts, floor, show floor, day scholar · accept rules |
-| `GET /feed` · `GET /my-posts` | My block's live feed (`?type=&category=&q=&cursor=`; `q` is a title search, max 60 chars) · my posts tonight with their chats |
+| `GET /feed` · `GET /my-posts` | My block's live feed (`?type=&category=&q=&cursor=`; `q` is a title search, max 60 chars) · my recent posts with their chats (still up or from the last 3 days; `?scope=all` = last 30 days) |
+| `GET /my-deals` | My night chats for Orders (`?role=buying\|selling`), with `counts` (v1.5) |
 | `GET /posts/:postId` | One post for the post page. My block only (another block's post is `NIGHT_POST_NOT_FOUND`). Works while closed for my own posts and posts I have a chat on; anyone else gets `NIGHT_POST_CLOSED` once it ends. Adds `live` |
 | `POST /posts` · `PATCH /posts/:postId` · `POST /posts/:postId/close` | Create, edit, close |
 | `POST /posts/:postId/respond` · `POST /posts/:postId/report` | Open the chat · report the post (reasons in §6.7; same block or in a chat with it) |
@@ -51,9 +67,9 @@ Night post reports go through `POST /api/night/posts/:postId/report`, not `repor
 
 **Frontend (student)**: Night Mart is a **separate section** with its own layout (`features/nightMart/layout/NightLayout.jsx`), not a page inside the main header:
 - Routes (login required): `/night` (browse), `/night/new?type=offer|request|cash_swap` (post form), `/night/post/:postId` (post page), `/night/mine` (your posts and their chats).
-- **Always dark.** Entering the section calls `forceDark()` from `ThemeContext` (a counter, so the saved theme in `localStorage` is never changed) and puts `.night-mode` on `<html>`. That class keeps the brand blue accent (`#3838EC`), gives selects and sheets a navy surface, and sets the browser `theme-color`. Leaving restores the student's own theme. Night chats in `/chat` also force dark while open.
+- **Dark by default, light on request (v1.5; it was always dark).** Entering the section calls `forceDark()` (or `forceLight()` if the student picked light) from `ThemeContext` (a counter, so the saved theme in `localStorage` is never changed) and puts `.night-mode` on `<html>`. That class keeps the brand blue accent (`#3838EC`), gives selects and sheets a navy surface, and sets the browser `theme-color`. Leaving restores the student's own theme. Night chats in `/chat` also force dark while open.
 - **Same UI as the main site, on a night palette (v1.3).** Shared tokens live in `features/nightMart/ui/nightUi.js`: Sell-button shapes (`BTN_PRIMARY` etc.), the panel surface, chips, the section heading, the page gutter. Palette: page `#070A16`, surfaces `#12162A`, inputs and chips `#1A1F38`, borders `#232A45`.
-  - Night header built like the main navbar: the floating rounded bar, the Unideals wordmark (back to Unideals) | a plain Night Mart pill (where the campus pill sits; no status chip), the main-style search (rotating placeholder words, Ctrl/⌘ K), icon buttons (Your posts, Chats, leave), the Sell-style "Post +" button and the avatar. On phones: back, the mark, Chats, and a search row on `/night`. Open/closed and the block show as plain text in the hero's trust row, not as chips.
+  - Night header built like the main navbar: the floating rounded bar, the Unideals wordmark (back to Unideals) | **my block** where the campus pill sits, built like the main campus pill (building icon, "MH P Block", a lock once it's locked; while the one free change is open it shows a chevron and opens `BlockPicker`), the main-style search (rotating placeholder words, Ctrl/⌘ K), icon buttons (Your posts, Chats, leave), the Sell-style "Post +" button and the avatar, which opens the **same profile menu as the main navbar** (`ProfileDropdown`, exported from `Header.jsx`, recoloured by `html.night-mode .profile-dropdown`). On phones: back, the mark, the block pill, Chats, and a search row on `/night`. Open/closed and the block show as plain text in the hero's trust row, not as chips.
   - Phone tab bar built like `MobileTabBar` (pill behind the active tab, the rounded ＋ button in the middle): Night Mart, Your posts, ＋, Chats, Unideals. A fixed star-field backdrop (`NightSky`).
 - **Browse laid out like the Unideals home:**
   - A hero in the `HomeHero` layout: rounded banner, curved light shapes, the headline with the hand-drawn underline, white and glass buttons (Post to your block / I need something / Cash ⇄ UPI), and the trust row. On `lg` it shows the animated scene `NightHeroArt`: a glowing crescent that rocks, a shopping bag swinging from its tip, twinkling stars, a shooting star, a hostel block with flickering windows and floating post cards. Plain SVG and CSS (`nm-*` keyframes in `styles/index.css`), all stopped under `prefers-reduced-motion`. Phones get the glowing mark instead.
@@ -61,7 +77,9 @@ Night post reports go through `POST /api/night/posts/:postId/report`, not `repor
   - Type tabs (All / Has / Needs / Cash ⇄ UPI), title search, and the card grid. `NightGridCard` has the same frame, photo ratio, type scale (`pc-*`), price row with "Save N%", hover "Chat with seller"-style reply button and avatar/tick footer as `ProductCard`. Narrow cards shorten the cash badge (container query). Filters live in the URL (`?cat=&type=&q=`); live socket posts that don't match the filters are ignored.
 - **Post page** laid out like a product page: big picture, badges, price/MRP, time and quantity left, the reply/open-chat button (or Close for my own post), note, meet point/floor/return time, the author card (first name, tick, night deals done), safety tips, Report, and "More from your block" in the same category. Price/quantity edits and removals arrive live over the socket.
 - **Posting is a full page** (`pages/NightNewPost.jsx`, v1.3; it was a pop-up): sections for the kind of post, details (mode chips, title with quick ideas, category tiles with the `NightCategoryIcon` art, quantity/price/MRP), an optional photo (tap or drop; uploaded on pick, deleted again if you remove it, switch to a cash swap or leave without posting) and meeting up (meet point, how long it stays up, note). Cash swaps get direction cards, quick amounts and the safety note. A live preview (`NightGridCard` with `preview`) and the Post button sit in a sticky right column on desktop; on phones the button is pinned to the bottom and the tab bar is hidden. Every "Post" button goes to this page (`openComposer(type)` navigates); after posting you land on the new post. If you're not set up or it's closed, the page says so (`NightSetupCard`).
-- Entry points: a **Night Mart button in the main navbar** (shaped like the navbar's own icon buttons, with a very light grey fill (`#F4F5F7`; white at 6 % in dark mode) so it stands out a little: a flat gold moon with the bag in the text colour (`NightMartIcon duo`) and the "Night Mart" label on wide screens; no status dot; a 40 px round icon button on phones), plus the header avatar menu, the desktop account sidebar (Activity) and the phone Profile tab list; the Home banner (night-sky strip) only while it's open; Settings tab "Night Mart" (`/settings?tab=night-mart`); in chat, night threads show `NightDealBar` instead of the deal card, have no ₹ offer button, no `/offer`, `/spot`, `/listing` or `/meet` commands, report the post (not a listing), and lock the composer after `read_only_after`. Chat listens for `night:thread` socket events.
+- **Picking the block is a full-screen step** (`components/BlockGate.jsx`, v1.4) in the same format as `CampusGate` and `GenderGate` (logo, welcome line, selectable cards with a check, one Continue). It's asked **once at the start**, right after campus and gender (`MainLayout` + `useStartBlockGate`), only if the campus has it on, the student has no block and hasn't said they're a day scholar; it can be skipped ("Skip for now") or answered "I don't live in a hostel" (`day_scholar: true`). The answer is remembered per account on the device (`unideals:block-gate:<userId>`). Inside Night Deals the same screen (night palette, no skip, "Back to Unideals") replaces the old setup card whenever the block is missing or must be picked again (`HOSTEL_*` blockers). `BlockPicker` stays for changes from Settings and the header pill.
+- The category row starts with **All** (a four-tile icon) instead of "Everything" with a moon.
+- Entry points: a **Night Deals button in the main navbar** (shaped like the navbar's own icon buttons, with a very light grey fill (`#F4F5F7`; white at 6 % in dark mode) so it stands out a little: a flat gold moon with the bag in the text colour (`NightMartIcon duo`) and the "Night Deals" label on wide screens; no status dot; a 40 px round icon button on phones). It's no longer in the avatar menu, the desktop account sidebar or the phone Profile list (v1.4); other entry points: the Home banner (night-sky strip) only while it's open; Settings tab "Night Deals" (still `/settings?tab=night-mart`); in chat, night threads show `NightDealBar` instead of the deal card, have no ₹ offer button, no `/offer`, `/spot`, `/listing` or `/meet` commands, report the post (not a listing), and lock the composer after `read_only_after`. Chat listens for `night:thread` socket events.
 
 **Admin portal**: sidebar group **Night Mart** with *Blocks & Settings* (`/night-mart`), *Night Posts* (`/night-mart/posts`) and *Block Requests* (`/night-mart/requests`, badge); a Night Mart section in the user drawer; Night posts as a Reports queue type.
 
@@ -69,9 +87,9 @@ Night post reports go through `POST /api/night/posts/:postId/report`, not `repor
 1. `cd backend && npm run seed:campuses && npm run seed:hostels` (seeds `vit-vellore` with MH A–T and LH A–H, Night Mart off; idempotent).
 2. In the admin portal, give staff the **Night Mart** access section (Roles & Access) if they aren't Super Admins.
 3. Night Mart → Blocks & Settings → pick the campus → fix blocks (deactivate letters that don't exist, add floors/zones) → switch **Night Mart is on** → Save.
-4. Tests: `npm run test:night-mart` (56 tests) and `npm test`.
+4. Tests: `npm run test:night-mart` (65 tests) and `npm test`.
 
-**Always open (no 9 PM window):** set `NIGHT_MART_ALWAYS_OPEN=true` in `backend/.env` and restart the server. Every campus that has Night Mart **enabled** is then open all day (`reason: "always_open"`). Campus off, a paused block and an admin *force closed* still win. The window's `closesAt` rolls 24 h ahead, so posts keep their own TTL (30 min to 2 h) and nothing is cut at 6 AM. `opensAt` is only set inside the real scheduled window, so the "it's open" push still goes out at the scheduled time and not at noon. Nightly limits (`posts_per_night`, etc.) count per `nightKey`, which outside the window is the date of *now − 12 h*. Keep it `false` in production (`.env.sample` documents it).
+**Always open (no 9 PM window):** set `NIGHT_MART_ALWAYS_OPEN=true` in `backend/.env` and restart the server. Every campus that has Night Mart **enabled** is then open all day (`reason: "always_open"`). Campus off, a paused block and an admin *force closed* still win. The window's `closesAt` rolls 24 h ahead, so nothing is cut at 9 AM; posts still end after 2 scheduled nights (v1.5). `opensAt` is only set inside the real scheduled window, so the "it's open" push still goes out at the scheduled time and not at noon. Nightly limits (`posts_per_night`, etc.) count per `nightKey`, which outside the window is the date of *now − 12 h*. Keep it `false` in production (`.env.sample` documents it).
 
 **Post photos (optional):** offers and requests can carry one photo, `image: { url, file_id }`, uploaded through the normal signed ImageKit upload. The server only accepts URLs under `${IMAGEKIT_URL_ENDPOINT}/unideals/<authorId>/` with a valid `file_id`, so a post can't point at someone else's file or another host. Cash swaps never show a photo. Like the title, the photo is locked once someone has replied. The composer uploads on pick and deletes the upload if the post is never made. The nightly cleanup job deletes photos from ImageKit before the post is purged. This reverses the original "no images in the MVP" decision in §3 at the product owner's request.
 
@@ -182,8 +200,8 @@ Stored on `Campus.night_mart` (see §6.1) and editable from the admin portal.
 | `enabled` | `false` | Master switch per campus |
 | `timezone` | `Asia/Kolkata` | All window maths happens in this zone |
 | `opens_at` | `"21:00"` | When the gates close |
-| `closes_at` | `"06:00"` | When the gates reopen. If `closes_at` is earlier than `opens_at`, the window crosses midnight |
-| `post_ttl_minutes` | `120` | A post's own lifetime. The author can pick 30/60/120 min. It is always cut off at window close |
+| `closes_at` | `"09:00"` (v1.5; was `"06:00"`) | When Night Deals closes. If `closes_at` is earlier than `opens_at`, the window crosses midnight |
+| `post_ttl_minutes` | `120` | **Unused since v1.5**: posts stay up for 2 nights. Kept so old settings validate |
 | `chat_grace_hours` | `12` | Night chats stay writable this long after close, for "I'll pay you in the morning". After that they're read-only |
 | `quiet_from` | `"01:00"` | No block alerts from this time until close. Direct chat messages are still delivered |
 | `override` | `{ mode: 'auto' }` | `force_open` / `force_closed` with an `until` time and a `reason`. Used for fest nights, exam weeks, holidays and incidents |
@@ -199,7 +217,7 @@ Validation:
 1. **Only the server's clock counts.** Every write and every feed read calls `getNightWindow()`. The client never decides whether Night Mart is open. Its countdown uses `serverNow` from `GET /api/night/status`.
 2. **Never use `Date#getHours()`**, because it reads the process timezone. The job registry runs in **UTC by default** (`backend/src/jobs/jobRegistry.js:13`, `JOBS_TIMEZONE`). Window maths must use `Intl.DateTimeFormat` with the campus `timezone`. No new date library is needed; the backend has none today.
 3. **`night_key`** is the local date of the evening the window opened (e.g. `"2026-12-04"` for 21:00 Dec 4 → 06:00 Dec 5). Per-night limits, "my posts tonight" and analytics all key off it. As a result, **limits don't reset at midnight**.
-4. **Post expiry** = `min(createdAt + ttl, window close)`. Feed queries always filter `expires_at > now`. They never trust a background job to have flipped the status.
+4. **Post expiry** (v1.5) = closing time of the night it's posted in (or the next night) + 1 day, from the schedule (`postEndsAt`). Feed queries always filter `expires_at > now`. They never trust a background job to have flipped the status.
 5. **Order of precedence:** campus `override` (if `until` is in the future) → block `night_mart.enabled=false` (that block is closed) → block `opens_at`/`closes_at` → campus `opens_at`/`closes_at`.
 
 ### 4.3 Reference implementation (`backend/src/utils/nightMart.js`, new)
@@ -258,7 +276,7 @@ export const feedKeyFor = (hostel) =>
 | **Cash swaps only:** `is_college_verified === true` (both the poster **and** the responder) | `403 COLLEGE_VERIFICATION_REQUIRED` |
 | Night Mart rules accepted (`night_mart.rules_version` is current) | `409 RULES_NOT_ACCEPTED` → the client shows the rules sheet |
 
-Admin and support staff **don't** get a back door into block feeds from the student app. They moderate from the admin portal (§12), limited to the campuses in their scope.
+Admin and support staff **don't** get a back door into other blocks' feeds from the student app (v1.5: an `admin`-role account can use **its own block** outside the hours, nothing more). They moderate from the admin portal (§12), limited to the campuses in their scope.
 
 ### 5.2 Hostel type ↔ gender (reuses `User.gender` and the Girls Corner lock)
 
@@ -299,7 +317,7 @@ night_mart: {
   enabled:          { type: Boolean, default: false },
   timezone:         { type: String, default: "Asia/Kolkata" },
   opens_at:         { type: String, default: "21:00", match: /^([01]\d|2[0-3]):[0-5]\d$/ },
-  closes_at:        { type: String, default: "06:00", match: /^([01]\d|2[0-3]):[0-5]\d$/ },
+  closes_at:        { type: String, default: "09:00", match: /^([01]\d|2[0-3]):[0-5]\d$/ },
   post_ttl_minutes: { type: Number, default: 120, min: 15, max: 360 },
   chat_grace_hours: { type: Number, default: 12, min: 0, max: 48 },
   quiet_from:       { type: String, default: "01:00" },
@@ -1026,7 +1044,7 @@ The helper `nightMartError(key, extra)` lives in `utils/nightMart.js` and copies
   - `pages/NightMart.jsx` (browse) · `pages/NightPostPage.jsx` · `pages/NightMine.jsx`
   - `components/NightHeader.jsx` · `NightTabBar.jsx` · `NightSky.jsx` · `NightGridCard.jsx` · `NightMartIcon.jsx` · `NightMartNavButton.jsx` · `NightMartBanner.jsx` · `NightHeroArt.jsx` · `NightCategoryIcon.jsx`
   - `ui/nightUi.js` (shared class tokens)
-  - `pages/NightNewPost.jsx` (post form) · `components/NightSetupCard.jsx` · `NightSheet.jsx` · `BlockPicker.jsx` · `RulesSheet.jsx` · `NightReportDialog.jsx` · `MyNightPosts.jsx` · `NightDealBar.jsx` · `HostelSettingsCard.jsx`
+  - `pages/NightNewPost.jsx` (post form) · `components/BlockGate.jsx` (block step) · `components/NightSetupCard.jsx` · `NightSheet.jsx` · `BlockPicker.jsx` · `RulesSheet.jsx` · `NightReportDialog.jsx` · `MyNightPosts.jsx` · `NightDealBar.jsx` · `HostelSettingsCard.jsx`
   - `hooks/useNightMart.js` · `hooks/useNightActions.js` · `api/nightMartApi.js` · `copy/nightMart.copy.js` · `utils/nightThread.js`
 
 **Frontend: edit**

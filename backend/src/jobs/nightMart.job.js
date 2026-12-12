@@ -106,7 +106,7 @@ export const announceNightOpen = async (now = new Date()) => {
         nightKey: window.nightKey,
         now,
         notification: {
-          title: `🌙 Night Mart is open in ${blockLabel(hostel)}`,
+          title: `🌙 Night Deals is open in ${blockLabel(hostel)}`,
           message: "Need Maggi, a kettle or cash? Ask your block. Have extra? Post it.",
           tag: `night-open:${hostel._id}:${window.nightKey}`,
         },
@@ -160,7 +160,7 @@ export const sendNightDigest = async (now = new Date()) => {
       excludeIds: authorIds.length === 1 ? authorIds : [],
       now,
       notification: {
-        title: `🌙 ${posts.length} new in ${label} Night Mart`,
+        title: `🌙 ${posts.length} new in ${label} Night Deals`,
         message: titles.join(" · ") + (posts.length > 3 ? ` and ${posts.length - 3} more` : ""),
         tag: `night-digest:${feedKey}`,
       },

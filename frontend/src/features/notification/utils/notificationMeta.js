@@ -59,7 +59,7 @@ const META = {
   },
   night_mart: {
     Icon: Moon,
-    label: "Night Mart",
+    label: "Night Deals",
     tone: "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-300",
     iconColor: "text-indigo-500",
     dotColor: "bg-indigo-500",

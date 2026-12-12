@@ -29,7 +29,7 @@ export default function NightMartBanner({ className = "" }) {
         <NightMartIcon color className="h-7 w-7" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[14px] font-semibold text-white">Night Mart is open{block ? ` in ${block}` : ""}</span>
+        <span className="block text-[14px] font-semibold text-white">Night Deals is open{block ? ` in ${block}` : ""}</span>
         <span className="block truncate text-[12.5px] text-white/75">
           Maggi, kettles, cash ⇄ UPI with your block · {when}
         </span>

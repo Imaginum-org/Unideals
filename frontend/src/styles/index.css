@@ -743,16 +743,72 @@
   --accent-soft-strong: rgba(236, 72, 153, 0.24);
 }
 
-/* ── Night Mart 🌙: a separate, always-dark section. NightLayout puts
-   .night-mode (with .dark) on <html> while it's open, so sheets, selects
-   and toasts rendered in portals pick up the night palette too. Declared
-   after .girls-mode so the night accent wins inside Night Mart. ── */
-/* Same brand blue and component shapes as the rest of Unideals; only the
-   surfaces turn night-navy (#12162A where dark mode uses #1A1D20). */
-.night-mode,
-.dark.night-mode {
+/* ── Night Deals palette (Tailwind `nd-*`), as "r g b" so `/opacity`
+   works. Light values by default, night-navy under .dark: Night Deals
+   forces one or the other (its own sun/moon toggle, dark by default), so
+   every night screen follows it with a single class. ── */
+:root {
+  --nd-page: 243 244 251;
+  --nd-deep: 255 255 255;
+  --nd-field: 255 255 255;
+  --nd-surface: 255 255 255;
+  --nd-surface2: 248 249 253;
+  --nd-raised: 239 241 248;
+  --nd-raised2: 229 232 243;
+  --nd-selected: 238 240 255;
+  --nd-line: 222 226 237;
+  --nd-line2: 205 211 228;
+  --nd-line3: 176 184 208;
+  --nd-ink: 15 23 42;
+  --nd-ink2: 30 41 59;
+  --nd-ink3: 51 65 85;
+  --nd-muted: 100 116 139;
+  --nd-faint: 148 163 184;
+  --nd-accent: 56 56 236;
+  --nd-tint: 15 23 42;
+  --nd-media-a: 236 238 255;
+  --nd-media-b: 246 247 253;
+}
+.dark {
+  --nd-page: 7 10 22;
+  --nd-deep: 11 15 32;
+  --nd-field: 14 18 38;
+  --nd-surface: 18 22 42;
+  --nd-surface2: 22 27 51;
+  --nd-raised: 26 31 56;
+  --nd-raised2: 32 38 74;
+  --nd-selected: 26 31 69;
+  --nd-line: 35 42 69;
+  --nd-line2: 42 50 86;
+  --nd-line3: 52 61 107;
+  --nd-ink: 255 255 255;
+  --nd-ink2: 228 228 231;
+  --nd-ink3: 212 212 216;
+  --nd-muted: 161 161 170;
+  --nd-faint: 113 113 122;
+  --nd-accent: 165 176 255;
+  --nd-tint: 255 255 255;
+  --nd-media-a: 35 42 82;
+  --nd-media-b: 22 27 54;
+}
+
+/* ── Night Deals 🌙: its own section. NightLayout puts .night-mode on
+   <html> while it's open (plus .dark, unless the student switched Night
+   Deals to light), so sheets, selects and toasts rendered in portals pick
+   up the night palette too. Declared after .girls-mode so the night accent
+   wins inside Night Deals. Same brand blue and component shapes as the
+   rest of Unideals; in dark only the surfaces turn night-navy. ── */
+.night-mode {
   --accent: #3838ec;
   --accent-hover: #2f2fd9;
+  --accent-text: #3838ec;
+  --accent-soft: rgba(56, 56, 236, 0.08);
+  --accent-soft-strong: rgba(56, 56, 236, 0.14);
+  --accent-ring: rgba(56, 56, 236, 0.35);
+  --night-surface: #ffffff;
+  color-scheme: light;
+}
+.dark.night-mode {
   --accent-text: #a5b0ff;
   --accent-soft: rgba(109, 109, 245, 0.16);
   --accent-soft-strong: rgba(109, 109, 245, 0.26);
@@ -766,12 +822,21 @@
   color-scheme: dark;
 }
 .night-mode body {
-  background-color: #070a16;
+  background-color: rgb(var(--nd-page));
 }
-/* html.… outranks Tailwind's `dark:` utilities, which are emitted later. */
-html.night-mode .night-sheet {
+/* html.… outranks Tailwind's `dark:` utilities, which are emitted later.
+   Light Night Deals keeps these components' own light styles. */
+html.night-mode.dark .night-sheet {
   background-color: var(--night-surface);
   border-color: rgba(255, 255, 255, 0.08);
+}
+/* The main navbar's profile and messages menus, reused in the Night Deals header. */
+html.night-mode.dark :is(.profile-dropdown, .msg-dropdown) {
+  background-color: #12162a;
+  border-color: #232a45;
+}
+html.night-mode.dark :is(.profile-dropdown, .msg-dropdown) :is(.border-t, .border) {
+  border-color: #232a45;
 }
 @keyframes night-twinkle {
   0%, 100% { opacity: 0.55; }

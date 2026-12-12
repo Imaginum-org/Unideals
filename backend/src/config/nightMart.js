@@ -47,8 +47,10 @@ export const HOSTEL_TYPES = Object.freeze(["mens", "ladies", "mixed"]);
 
 export const CASH_DIRECTIONS = Object.freeze(["need_cash", "need_upi"]);
 
-// Post lifetimes the author can pick (minutes). Always cut at window close.
-export const NIGHT_TTL_CHOICES = Object.freeze([30, 60, 120]);
+// A post stays up for this many nights: the night it's posted on (or the
+// next one, if posted during the day) and the night after, until closing
+// time. There's no per-post timer to pick any more.
+export const NIGHT_POST_NIGHTS = 2;
 
 // Report reasons a night post can be reported for.
 export const NIGHT_REPORT_REASONS = Object.freeze([
@@ -66,8 +68,8 @@ export const NIGHT_DEFAULTS = Object.freeze({
   enabled: false,
   timezone: "Asia/Kolkata",
   opens_at: "21:00",
-  closes_at: "06:00",
-  post_ttl_minutes: 120,
+  closes_at: "09:00",
+  post_ttl_minutes: 120, // unused since posts last NIGHT_POST_NIGHTS nights (kept for old admin settings)
   chat_grace_hours: 12,
   quiet_from: "01:00",
   rules_version: "1",

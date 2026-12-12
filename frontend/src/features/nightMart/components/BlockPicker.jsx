@@ -78,7 +78,7 @@ export default function BlockPicker({ open, onClose, current, onSaved }) {
       busy={saving}
       icon={Building2}
       title={current?._id ? "Change your block" : "Which block do you live in?"}
-      subtitle="Night Mart shows posts from your own block only."
+      subtitle="Night Deals shows posts from your own block only."
       footer={
         confirming ? (
           <div className="flex flex-col gap-3">
@@ -126,7 +126,7 @@ export default function BlockPicker({ open, onClose, current, onSaved }) {
         </div>
       ) : hostels.length === 0 ? (
         <p className="rounded-xl bg-neutral-50 p-4 text-[13px] text-slate-500 dark:bg-white/[0.03] dark:text-zinc-400">
-          No blocks are set up for your campus yet. We&apos;ll let you know when Night Mart opens for you.
+          No blocks are set up for your campus yet. We&apos;ll let you know when Night Deals opens for you.
         </p>
       ) : (
         <div className="flex flex-col gap-4">

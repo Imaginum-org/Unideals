@@ -50,7 +50,7 @@ import VerifiedTick from "../../../components/common/VerifiedTick.jsx";
 import AppearanceSettings from "../components/AppearanceSettings.jsx";
 import HostelSettingsCard from "../../nightMart/components/HostelSettingsCard.jsx";
 
-const tabs = ["Profile", "Security", "Pickup Spots", "Chat", "Appearance", "College email", "Night Mart"];
+const tabs = ["Profile", "Security", "Pickup Spots", "Chat", "Appearance", "College email", "Night Deals"];
 
 // Section nav: what each section is for (shown in the sidebar + as the
 // section subtitle).
@@ -61,7 +61,7 @@ const SECTION_META = {
   Chat: { icon: MessageCircle, hint: "Read receipts, typing and wallpaper" },
   Appearance: { icon: Palette, hint: "Theme for this device" },
   "College email": { icon: BadgeCheck, hint: "Get the verified tick so buyers know you're a real student." },
-  "Night Mart": { icon: Moon, hint: "Your hostel block, floor and late-night alerts" },
+  "Night Deals": { icon: Moon, hint: "Your hostel block, floor and late-night alerts" },
 };
 
 const formatMemberSince = (date) => {
@@ -86,7 +86,8 @@ function Settings() {
   // ?tab=security etc. deep-links straight to a section.
   const [searchParams, setSearchParams] = useSearchParams();
   // "College email" keeps the old ?tab=verification link working.
-  const tabSlug = (t) => (t === "College email" ? "verification" : t.toLowerCase().split(" ").join("-"));
+  // "Night Deals" keeps its ?tab=night-mart links (its old name).
+  const tabSlug = (t) => (t === "College email" ? "verification" : t === "Night Deals" ? "night-mart" : t.toLowerCase().split(" ").join("-"));
   const activeTab = tabs.find((t) => tabSlug(t) === searchParams.get("tab")) || "Profile";
   const setActiveTab = (tab) => {
     const next = new URLSearchParams(searchParams);
@@ -912,8 +913,8 @@ function Settings() {
 
       {activeTab === "Appearance" && <AppearanceSettings gender={userDetails?.gender} />}
 
-      {activeTab === "Night Mart" && (
-        <Panel title="Hostel block" description="Night Mart only shows posts from the block you live in.">
+      {activeTab === "Night Deals" && (
+        <Panel title="Hostel block" description="Night Deals only shows posts from the block you live in.">
           <HostelSettingsCard />
         </Panel>
       )}

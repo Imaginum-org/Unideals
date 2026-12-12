@@ -192,9 +192,13 @@ export const getUserConversations = async ({
   search = "",
   page = 1,
   limit = 30,
+  kind = "all",
 }) => {
   const me = String(userId);
   const and = [];
+  // Night Deals' chat box lists only night chats (kind "night").
+  if (kind === "night") and.push({ kind: "night" });
+  else if (kind === "product") and.push({ kind: { $ne: "night" } });
   if (role === "buying") and.push({ buyer_id: userId });
   else if (role === "selling") and.push({ seller_id: userId });
   else {
